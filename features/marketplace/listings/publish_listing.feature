@@ -27,6 +27,7 @@ Feature: Publish a marketplace listing
       Given the seller has no listing titled "Travel carrier demo"
       When the seller creates a listing
       And enters the following listing details:
+        | field       | value                           |
         | title       | Travel carrier demo             |
         | description | Lightweight washable carrier    |
         | category    | Dogs                            |
@@ -45,6 +46,7 @@ Feature: Publish a marketplace listing
       Given the seller has no listing titled "Invalid price demo"
       When the seller creates a listing
       And enters the following listing details:
+        | field       | value                           |
         | title       | Invalid price demo    |
         | description | Synthetic test item   |
         | category    | Dogs                  |

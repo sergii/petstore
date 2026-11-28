@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CSA evidence v0.1",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_attempt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "type": "string",
+      "minLength": 1
+    },
+    "check_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "failed",
+        "partial",
+        "not_configured",
+        "not_applicable"
+      ]
+    },
+    "exit_code": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "check_duration_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "log": {
+      "const": "check.log"
+    }
+  },
+  "required": [
+    "schema_version",
+    "repository",
+    "commit",
+    "run_id",
+    "run_attempt",
+    "event",
+    "check_id",
+    "label",
+    "status",
+    "exit_code",
+    "check_duration_seconds",
+    "log"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "exit_code": {
+            "const": 0
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": [
+              "passed",
+              "partial",
+              "not_configured",
+              "not_applicable"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "status": {
+            "const": "failed"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+eval_gemfile "Gemfile"
+
+group :test do
+  gem "mutant-rspec", "0.17.1", require: false
+end

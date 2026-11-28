@@ -1,0 +1,147 @@
+name: CSA reusable preview
+on:
+  workflow_call:
+    inputs:
+      core_ref:
+        description: Exact immutable commit SHA containing CSA Core and adapter
+        required: true
+        type: string
+      profile:
+        required: true
+        type: string
+      gate_policy:
+        required: true
+        type: string
+      ruby_version:
+        required: false
+        type: string
+        default: '4.0.10'
+permissions:
+  contents: read
+env:
+  CSA_PROFILE: ${{ inputs.profile }}
+  CSA_GATE_POLICY: ${{ inputs.gate_policy }}
+jobs:
+  plan:
+    name: Plan checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sergii/petstore
+          ref: ${{ inputs.core_ref }}
+          path: .csa-engine
+          persist-credentials: false
+          sparse-checkout: script/assurance
+      - name: Build matrix
+        id: plan
+        run: python3 .csa-engine/script/assurance/reusable.py plan
+  checks:
+    name: ${{ matrix.label }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sergii/petstore
+          ref: ${{ inputs.core_ref }}
+          path: .csa-engine
+          persist-credentials: false
+          sparse-checkout: script/assurance
+      - uses: ruby/setup-ruby@v1
+        if: matrix.ruby
+        with:
+          ruby-version: ${{ inputs.ruby_version }}
+          bundler-cache: true
+      - name: Execute and record
+        env:
+          CSA_CHECK_ID: ${{ matrix.id }}
+        run: python3 .csa-engine/script/assurance/reusable.py run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csa-${{ matrix.id }}-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/csa-evidence/
+          if-no-files-found: error
+          retention-days: 14
+  report:
+    name: Unified assurance report
+    needs: [plan, checks]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sergii/petstore
+          ref: ${{ inputs.core_ref }}
+          path: .csa-engine
+          persist-credentials: false
+          sparse-checkout: script/assurance
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: csa-*-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/csa-collected
+      - name: Aggregate
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.checks.result }}
+        run: python3 .csa-engine/script/assurance/reusable.py report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csa-unified-report-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/csa-report/
+          if-no-files-found: error
+          retention-days: 14
+  gate:
+    name: Scoped assurance gate
+    needs: [plan, checks, report]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: sergii/petstore
+          ref: ${{ inputs.core_ref }}
+          path: .csa-engine
+          persist-credentials: false
+          sparse-checkout: script/assurance
+      - uses: actions/download-artifact@v4
+        with:
+          name: csa-unified-report-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/csa-gate-input
+      - name: Evaluate policy
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.checks.result }}
+          REPORT_RESULT: ${{ needs.report.result }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+        run: python3 .csa-engine/script/assurance/reusable.py gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csa-gate-decision-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/csa-decision/
+          if-no-files-found: error
+          retention-days: 14

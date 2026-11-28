@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+cd "$(git rev-parse --show-toplevel)"
+case "${1:-}" in
+  local) python3 script/assurance/fast.py ;;
+  pre-commit) python3 script/assurance/pre_commit.py ;;
+  policy) python3 script/assurance/policy.py ;;
+  install-hooks)
+    current="$(git config --get core.hooksPath || true)"
+    if [[ -n "$current" && "$current" != ".githooks" ]]; then
+      echo "Existing core.hooksPath ($current) will not be overwritten." >&2
+      exit 1
+    fi
+    if [[ -z "$current" ]]; then
+      for hook in pre-commit pre-push; do
+        if [[ -f "$(git rev-parse --git-path hooks)/$hook" ]]; then
+          echo "Existing $hook found; merge it manually." >&2
+          exit 1
+        fi
+      done
+    fi
+    git config --local core.hooksPath .githooks
+    echo "Installed repository-local assurance hooks."
+    ;;
+  *) echo "Usage: bin/assurance {local|pre-commit|policy|install-hooks}" >&2; exit 2 ;;
+esac

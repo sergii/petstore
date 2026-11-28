@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1",
+  "commit": "e6507a962a4895f219c42c35a3a6486b488c9515",
+  "baseline_commit": "1e8813e2d9667221d3280537a01e02bc688613f5",
+  "source": "GitHub REST run and jobs timestamps",
+  "baseline_ci": {
+    "before": {
+      "run_ids": [
+        46189375889,
+        46189370254
+      ],
+      "job_seconds": 201,
+      "setup_seconds": 129,
+      "pr_wall_seconds": 58
+    },
+    "after": {
+      "run_ids": [
+        46190466038
+      ],
+      "job_seconds": 70,
+      "setup_seconds": 40,
+      "pr_wall_seconds": 126
+    }
+  },
+  "notes": [
+    "One before/after observation; no statistical speedup claim.",
+    "No duplicate baseline push workflow appeared for this PR commit.",
+    "CSA and benchmark were not completed at the time of observation; not compared here."
+  ]
+}

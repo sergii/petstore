@@ -1,0 +1,53 @@
+{
+  "schema_version": "0.1",
+  "commit": "1e8813e2d9667221d3280537a01e02bc688613f5",
+  "source": "GitHub REST run and jobs timestamps",
+  "units": "seconds",
+  "workflows": [
+    {
+      "name": "CSA",
+      "run_id": 46189375788,
+      "wall_seconds": 122,
+      "job_seconds": 374,
+      "setup_seconds": 133,
+      "check_step_seconds": 154,
+      "upload_seconds": 25,
+      "jobs": 22
+    },
+    {
+      "name": "CI pull_request",
+      "run_id": 46189375889,
+      "wall_seconds": 58,
+      "job_seconds": 101,
+      "setup_seconds": 64,
+      "jobs": 2
+    },
+    {
+      "name": "CI push",
+      "run_id": 46189370254,
+      "wall_seconds": 57,
+      "job_seconds": 100,
+      "setup_seconds": 65,
+      "jobs": 2
+    },
+    {
+      "name": "System Benchmark",
+      "run_id": 46189375853,
+      "wall_seconds": 336,
+      "job_seconds": 1072,
+      "setup_seconds": 131,
+      "jobs": 5
+    }
+  ],
+  "comparison_csa": {
+    "run_id": 46188259507,
+    "wall_seconds": 83,
+    "job_seconds": 346
+  },
+  "notes": [
+    "Wall time uses run_started_at to updated_at for completed runs, including orchestration.",
+    "Job time sums started_at to completed_at; not billed runner minutes.",
+    "Setup includes checkout, setup actions, bundle install where separate.",
+    "One baseline sample plus an earlier CSA run; no statistical speedup claim."
+  ]
+}

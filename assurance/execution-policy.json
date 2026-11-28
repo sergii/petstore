@@ -1,0 +1,157 @@
+{
+  "schema_version": "0.1",
+  "profiles": {
+    "local": {
+      "state": "implemented",
+      "budget_seconds": 60,
+      "execution": "explicit bin/assurance local; current working tree",
+      "checks": [
+        "02-aa",
+        "03-ca",
+        "04-iv",
+        "04-iv-rspec",
+        "04-pv"
+      ]
+    },
+    "pre_commit": {
+      "state": "implemented",
+      "budget_seconds": 5,
+      "execution": "staged blobs only; no network or install",
+      "checks": [
+        "staged-whitespace",
+        "staged-ruby-syntax",
+        "staged-json-syntax",
+        "staged-shell-syntax"
+      ],
+      "optional_checks": [
+        "staged-gitleaks-if-installed"
+      ]
+    },
+    "pre_push": {
+      "state": "implemented",
+      "budget_seconds": 60,
+      "execution": "only clean tracked HEAD; branch updates must point at HEAD; other pushes need PR, main CI or explicit manual CI",
+      "checks": [
+        "02-aa",
+        "03-ca",
+        "04-iv",
+        "04-iv-rspec",
+        "04-pv"
+      ]
+    },
+    "pull_request": {
+      "state": "implemented",
+      "execution": "complete CSA matrix and baseline CI, no impact-based skips",
+      "checks": [
+        "01-ra",
+        "02-aa",
+        "03-ca",
+        "03-ca-rubocop",
+        "03-ca-brakeman",
+        "03-ca-secrets",
+        "04-bv",
+        "04-bv-gherkin",
+        "04-iv",
+        "04-iv-rspec",
+        "04-pv",
+        "04-qv-accessibility",
+        "04-vv-coverage",
+        "04-vv-mutant",
+        "05-sa",
+        "05-sa-audit",
+        "06-da",
+        "06-da-docker",
+        "07-oa",
+        "08-dca",
+        "08-dca-build"
+      ]
+    },
+    "merge_candidate": {
+      "state": "planned",
+      "execution": "merge_group after enabling merge queue",
+      "checks": [
+        "01-ra",
+        "02-aa",
+        "03-ca",
+        "03-ca-rubocop",
+        "03-ca-brakeman",
+        "03-ca-secrets",
+        "04-bv",
+        "04-bv-gherkin",
+        "04-iv",
+        "04-iv-rspec",
+        "04-pv",
+        "04-qv-accessibility",
+        "04-vv-coverage",
+        "04-vv-mutant",
+        "05-sa",
+        "05-sa-audit",
+        "06-da",
+        "06-da-docker",
+        "07-oa",
+        "08-dca",
+        "08-dca-build"
+      ]
+    },
+    "post_merge": {
+      "state": "existing_baseline",
+      "execution": "baseline CI on main pushes; no evidence reuse yet",
+      "checks": [
+        "baseline-minitest",
+        "baseline-selenium",
+        "baseline-domstride"
+      ]
+    },
+    "scheduled": {
+      "state": "planned",
+      "execution": "nightly deeper checks, not scheduled yet",
+      "checks": [
+        "03-ca-secrets",
+        "05-sa-audit",
+        "04-vv-mutant",
+        "04-vv-coverage",
+        "04-qv-accessibility"
+      ]
+    },
+    "release": {
+      "state": "planned",
+      "execution": "artifact-specific integrity, SBOM, provenance, signing and reproducibility",
+      "checks": []
+    },
+    "deploy": {
+      "state": "not_applicable",
+      "execution": "no deployment target",
+      "checks": []
+    },
+    "production": {
+      "state": "not_applicable",
+      "execution": "no production target",
+      "checks": []
+    }
+  },
+  "principles": [
+    "minimum_sufficient_environment",
+    "fast_feedback",
+    "ci_authoritative",
+    "no_implicit_evidence_reuse",
+    "fail_closed_for_required_evidence"
+  ],
+  "budget_note": "Local time budgets are targets, not enforced timeouts or measurements.",
+  "baseline_ci": {
+    "events": [
+      "pull_request",
+      "push:main",
+      "workflow_dispatch"
+    ],
+    "feature_branch_before_pr": "local hooks or manual CI; automatic push CI is intentionally not scheduled",
+    "benchmark": "unchanged",
+    "bundler_cache": true
+  },
+  "pr_gate": {
+    "state": "implemented",
+    "policy": "assurance/gate-policy.json",
+    "job": "10 Assurance Gate / PR policy",
+    "enforcement": "workflow check only; not registered as required in branch protection",
+    "scope": "CSA preview checks, not baseline CI or release approval"
+  }
+}

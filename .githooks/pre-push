@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+head="$(git rev-parse HEAD)"
+run=false
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$local_ref" == "(delete)" ]]; then
+    continue
+  fi
+  if [[ "$remote_ref" != refs/heads/* || "$local_sha" != "$head" ]]; then
+    echo "Pre-push: non-HEAD or non-branch update; no local test evidence claimed. CI remains authoritative."
+    continue
+  fi
+  run=true
+done
+if [[ "$run" != true ]]; then
+  exit 0
+fi
+if ! git diff --quiet || ! git diff --cached --quiet || [[ -n "$(git ls-files --others --exclude-standard)" ]]; then
+  echo "Pre-push: working tree differs from pushed HEAD; commit or stash changes before testing." >&2
+  exit 1
+fi
+exec bin/assurance local

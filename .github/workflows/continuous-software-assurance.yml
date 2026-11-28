@@ -1,0 +1,211 @@
+name: Continuous Software Assurance (preview)
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: csa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  assurance:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: 01-ra
+            label: "01 Requirements Assurance / Specification inventory"
+            ruby: false
+            mode: partial
+          - id: 02-aa
+            label: "02 Architecture Assurance / Zeitwerk"
+            ruby: true
+            mode: check
+          - id: 03-ca
+            label: "03 Code Assurance / Ruby syntax"
+            ruby: false
+            mode: check
+          - id: 03-ca-rubocop
+            label: "03 Code Assurance / RuboCop lint"
+            ruby: true
+            mode: check
+          - id: 03-ca-brakeman
+            label: "03 Code Assurance / Brakeman SAST"
+            ruby: true
+            mode: check
+          - id: 03-ca-secrets
+            label: "03 Code Assurance / Gitleaks secrets"
+            ruby: false
+            mode: check
+          - id: 04-bv
+            label: "04 Software Verification / BV - Browser acceptance"
+            ruby: true
+            mode: check
+          - id: 04-bv-gherkin
+            label: "04 Software Verification / BV - Executable Gherkin"
+            ruby: true
+            mode: check
+          - id: 04-iv
+            label: "04 Software Verification / IV - Models and requests"
+            ruby: true
+            mode: check
+          - id: 04-iv-rspec
+            label: "04 Software Verification / IV - RSpec requests"
+            ruby: true
+            mode: check
+          - id: 04-pv
+            label: "04 Software Verification / PV - Price properties"
+            ruby: true
+            mode: check
+          - id: 04-qv-accessibility
+            label: "04 Software Verification / QV - Accessibility (axe-core)"
+            ruby: true
+            mode: check
+          - id: 04-vv-coverage
+            label: "04 Software Verification / VV - SimpleCov coverage"
+            ruby: true
+            mode: check
+          - id: 04-vv-mutant
+            label: "04 Software Verification / VV - Mutant"
+            ruby: true
+            mode: check
+          - id: 05-sa
+            label: "05 Supply Chain Assurance / Locked dependencies"
+            ruby: true
+            mode: partial
+          - id: 05-sa-audit
+            label: "05 Supply Chain Assurance / Bundler Audit"
+            ruby: true
+            mode: check
+          - id: 06-da
+            label: "06 Delivery Assurance / Assets and production boot"
+            ruby: true
+            mode: check
+          - id: 06-da-docker
+            label: "06 Delivery Assurance / Production Docker build and smoke"
+            ruby: false
+            mode: check
+          - id: 07-oa
+            label: "07 Operational Assurance / Not applicable to PR"
+            ruby: false
+            mode: not_applicable
+          - id: 08-dca
+            label: "08 Documentation Assurance / Links and source diff"
+            ruby: false
+            mode: partial
+          - id: 08-dca-build
+            label: "08 Documentation Assurance / Rendered documentation preview"
+            ruby: false
+            mode: check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Only history and base/head comparisons need the complete Git history.
+          fetch-depth: ${{ contains(fromJSON('["03-ca-secrets","08-dca","08-dca-build"]'), matrix.id) && '0' || '1' }}
+      - uses: ruby/setup-ruby@v1
+        if: matrix.ruby
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        if: matrix.id == '04-qv-accessibility'
+        with:
+          node-version: '22'
+      - uses: docker/setup-buildx-action@v3
+        if: matrix.id == '06-da-docker'
+      - name: Docker cache epoch
+        id: docker_cache_epoch
+        if: matrix.id == '06-da-docker'
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: docker_cache
+        if: matrix.id == '06-da-docker'
+        with:
+          path: ${{ runner.temp }}/csa-buildx-cache
+          key: csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-${{ github.sha }}
+          restore-keys: |
+            csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-
+      - name: Verify JSON contracts
+        if: matrix.id == '03-ca'
+        run: |
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/csa-contract-tools" jsonschema==4.23.0
+          PYTHONPATH="$RUNNER_TEMP/csa-contract-tools" python3 script/assurance/test_contracts.py
+      - name: Execute check and record evidence
+        env:
+          CHECK_ID: ${{ matrix.id }}
+          CSA_DOCKER_CACHE_DIR: ${{ matrix.id == '06-da-docker' && format('{0}/csa-buildx-cache', runner.temp) || '' }}
+          CSA_DOCKER_CACHE_HIT: ${{ steps.docker_cache.outputs.cache-hit }}
+          CHECK_MODE: ${{ matrix.mode }}
+          CHECK_LABEL: ${{ matrix.label }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SE_TIMEOUT: '900'
+          SE_SKIP_DRIVER_IN_PATH: 'true'
+          SE_FORCE_BROWSER_DOWNLOAD: 'true'
+          SE_BROWSER_VERSION: '157.0.8103.78'
+          CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
+        run: python3 script/assurance/evidence.py
+      - name: Upload named evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csa-${{ matrix.id }}-evidence
+          path: |
+            tmp/assurance/
+            tmp/screenshots/
+            tmp/chrome.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: "09 Assurance Report / Unified evidence"
+    needs: assurance
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: csa-*-evidence
+          path: tmp/assurance-collected
+      - name: Build unified report
+        env:
+          MATRIX_RESULT: ${{ needs.assurance.result }}
+        run: python3 script/assurance/report.py
+      - name: Upload unified report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csa-unified-report
+          path: tmp/assurance-report/
+          if-no-files-found: error
+          retention-days: 14
+
+  gate:
+    name: "10 Assurance Gate / PR policy"
+    needs: [assurance, report]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: csa-unified-report
+          path: tmp/assurance-gate-input
+      - name: Evaluate scoped PR gate
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.assurance.result }}
+          REPORT_RESULT: ${{ needs.report.result }}
+        run: python3 script/assurance/gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csa-gate-decision
+          path: tmp/assurance-gate/
+          if-no-files-found: error
+          retention-days: 14

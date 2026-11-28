@@ -9,3 +9,6 @@
 !/log/.keep
 !/tmp/.keep
 !/storage/.keep
+
+__pycache__/
+*.pyc
