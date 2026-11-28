@@ -18,7 +18,7 @@ run_scan() {
     "$image" "$mode" --redact=100 --report-format json \
     --report-path "/reports/$mode.json" --exit-code 10 "$@" /source \
     > "$scratch/$mode.log" 2>&1 || rc=$?
-  python3 script/assurance/secret_report.py "$scratch/reports/$mode.json" "$mode" "$rc"
+  python3 script/assurance/secret_report.py "$scratch/reports/$mode.json" "$mode" "$rc" || return $?
   return "$rc"
 }
 
