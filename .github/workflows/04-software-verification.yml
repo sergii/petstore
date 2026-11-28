@@ -1,5 +1,7 @@
 name: "04 Software Verification"
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -9,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   bv-browser:
-    name: "BV / Browser acceptance"
+    name: "BV / Browser acceptance (Selenium)"
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     env:
@@ -68,7 +70,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   iv-minitest:
-    name: "IV / Minitest"
+    name: "IV / Minitest full non-system suite"
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -84,7 +86,7 @@ jobs:
         run: |
           mkdir -p tmp/assurance
           RAILS_ENV=test bin/rails db:prepare
-          bin/rails test test/models/listing_test.rb test/integration
+          bin/rails test
   iv-rspec:
     name: "IV / RSpec"
     runs-on: ubuntu-22.04
@@ -218,4 +220,39 @@ jobs:
           path: |
             tmp/assurance/
           if-no-files-found: warn
+          retention-days: 14
+  bv-domstride:
+    name: "BV / Browser acceptance (Domstride)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bundle check
+      - run: bundle exec domstride setup
+      - run: bundle exec domstride doctor --json
+      - run: bin/rails db:prepare
+        env:
+          RAILS_ENV: test
+      - run: bin/rails test:system
+        env:
+          SYSTEM_TEST_DRIVER: domstride
+          DOMSTRIDE_FAILURE_DIR: tmp/domstride-failures
+          DOMSTRIDE_RECORD_DIR: tmp/domstride-recordings
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 04-bv-domstride
+          path: |
+            tmp/domstride-failures
+            tmp/domstride-recordings
+          if-no-files-found: ignore
           retention-days: 14

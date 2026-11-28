@@ -17,11 +17,8 @@ domain coverage. The Operational Assurance job is intentionally skipped
 because there is no deployed target. GitHub may display skipped jobs as
 successful for merge rules; this is not production verification.
 
-All 21 previous check slots are preserved (20 execute, one is N/A).
+The original 21 check slots are preserved, with one additional Domstride browser job migrated from baseline CI (21 execute, one is N/A).
 Brakeman and Mutant retain their genuine failures; no suppression or
 continue-on-error is added. Native Docker build runs without cross-run
-BuildKit cache in this simple configuration. Existing baseline CI and
-System Benchmark are unchanged for comparison; some tests are duplicated
-during the preview. No branch protection or repository settings change.
-Workflow execution starts on PRs or manual dispatch once available on
-the default branch. The engine experiment is preserved in PR #4.
+BuildKit cache in this simple configuration. System Benchmark is unchanged. The former baseline CI workflow is replaced by the Software Verification workflow: the full default `bin/rails test` suite, Selenium system suite and Domstride setup/doctor/system suite are retained. Software Verification now also runs on pushes to main; the other seven domains remain PR/manual checks. Property testing and coverage deliberately repeat overlapping tests to expose distinct evidence. Feature branch pushes without a PR no longer run baseline CI automatically. No branch protection or repository settings change. Existing required-check configuration could not be read by the integration (403); review and migrate any old `test` and `domstride` required check names before merging.
+Manual dispatch becomes available once the workflow exists on the default branch. The engine experiment is preserved in PR #4.
