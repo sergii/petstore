@@ -17,6 +17,7 @@ case "$1" in
     python3 script/assurance/test_policy.py
     for hook in bin/assurance .githooks/pre-commit .githooks/pre-push; do bash -n "$hook"; done
     python3 script/assurance/test_pre_commit.py
+    bash -n script/assurance/docker_smoke.sh
     echo "Ruby syntax only; lint and SAST are checked separately. Secret scanning is checked separately."
     ;;
   03-ca-rubocop)

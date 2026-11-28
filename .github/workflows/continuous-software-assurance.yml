@@ -114,9 +114,25 @@ jobs:
         if: matrix.id == '04-qv-accessibility'
         with:
           node-version: '22'
+      - uses: docker/setup-buildx-action@v3
+        if: matrix.id == '06-da-docker'
+      - name: Docker cache epoch
+        id: docker_cache_epoch
+        if: matrix.id == '06-da-docker'
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: docker_cache
+        if: matrix.id == '06-da-docker'
+        with:
+          path: ${{ runner.temp }}/csa-buildx-cache
+          key: csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-${{ github.sha }}
+          restore-keys: |
+            csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-
       - name: Execute check and record evidence
         env:
           CHECK_ID: ${{ matrix.id }}
+          CSA_DOCKER_CACHE_DIR: ${{ matrix.id == '06-da-docker' && format('{0}/csa-buildx-cache', runner.temp) || '' }}
+          CSA_DOCKER_CACHE_HIT: ${{ steps.docker_cache.outputs.cache-hit }}
           CHECK_MODE: ${{ matrix.mode }}
           CHECK_LABEL: ${{ matrix.label }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

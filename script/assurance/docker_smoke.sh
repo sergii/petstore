@@ -4,7 +4,37 @@ set -euo pipefail
 image="petstore:assurance"
 container="petstore-assurance-${GITHUB_RUN_ID:-local}-$$"
 
-docker build --tag "$image" .
+build_started=$SECONDS
+cache_state=disabled
+if [[ -n "${CSA_DOCKER_CACHE_DIR:-}" ]]; then
+  cache="$CSA_DOCKER_CACHE_DIR"
+  fresh="$cache.new"
+  args=(--load --pull --progress=plain --tag "$image")
+  cache_state=miss
+  if [[ -f "$cache/index.json" ]]; then
+    args+=(--cache-from "type=local,src=$cache")
+    cache_state=restored
+    if [[ "${CSA_DOCKER_CACHE_HIT:-}" == true ]]; then
+      cache_state=exact
+    fi
+  fi
+  # A new export replaces the old directory instead of accumulating layers.
+  if [[ "$cache_state" != exact ]]; then
+    rm -rf "$fresh"
+    args+=(--cache-to "type=local,dest=$fresh,mode=max")
+  fi
+  docker buildx build "${args[@]}" . 2>&1 | tee tmp/assurance/docker-build.log
+  if [[ "$cache_state" != exact ]]; then
+    test -f "$fresh/index.json"
+    rm -rf "$cache"
+    mv "$fresh" "$cache"
+  fi
+else
+  docker build --progress=plain --tag "$image" . 2>&1 | tee tmp/assurance/docker-build.log
+fi
+build_seconds=$((SECONDS - build_started))
+smoke_started=$SECONDS
+echo "Docker build: ${build_seconds}s; cache: $cache_state"
 docker image inspect --format 'Image ID: {{.Id}}; bytes: {{.Size}}; user: {{.Config.User}}' "$image" | tee tmp/assurance/image.txt
 test "$(docker image inspect --format '{{.Config.User}}' "$image")" = "1000:1000"
 
@@ -38,3 +68,8 @@ status="$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'X-Forwarded-
 test "$status" = 200
 rm tmp/assurance/home.html
 echo "Production container health, marketplace page, and compiled CSS passed."
+smoke_seconds=$((SECONDS - smoke_started))
+cached_steps="$(grep -cE '^#[0-9]+ CACHED$' tmp/assurance/docker-build.log || true)"
+printf '{"cache_state":"%s","cached_steps":%s,"build_seconds":%s,"smoke_seconds":%s}\n' \
+  "$cache_state" "$cached_steps" "$build_seconds" "$smoke_seconds" > tmp/assurance/docker-timing.json
+cat tmp/assurance/docker-timing.json

@@ -30,6 +30,8 @@ def load(path):
     return json.loads(path.read_text())
 
 def read_metrics(check_id, folder):
+    if check_id == "06-da-docker":
+        return load(folder / "docker-timing.json")
     if check_id == "04-bv-gherkin":
         return load(folder / "gherkin.json")["summary"]
     if check_id == "03-ca-brakeman":

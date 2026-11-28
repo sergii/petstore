@@ -16,3 +16,12 @@ docs
 script
 coverage
 README.md
+
+assurance
+.githooks
+bin/assurance
+Gemfile.coverage*
+Gemfile.mutation*
+Gemfile.gherkin*
+vendor/bundle
+**/__pycache__

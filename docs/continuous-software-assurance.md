@@ -235,3 +235,35 @@ System Benchmark is intentionally unchanged: it is an independent experiment,
 and narrowing its trigger paths or moving it to nightly requires a separate
 coverage decision. Docker caching and test consolidation are deferred until
 the new baseline is measured. No checks or findings are suppressed.
+
+## Docker cache experiment
+
+The baseline CI optimization was observed in run 46190466038: one PR
+workflow rather than two branch/PR workflows, 70 summed job seconds
+versus 201 before, and 40 setup seconds versus 129. PR workflow wall
+time increased from 58 to 126 seconds, so faster feedback is not proven.
+The observation is recorded in `assurance/measurements/2026-11-28-ci-optimization-01.json`.
+
+The Docker check now uses a dedicated Buildx builder and a local BuildKit
+layer cache restored through GitHub Actions cache. Keys include OS,
+architecture, calendar week, Dockerfile and lockfile hash, and tested SHA.
+A previous build within the same week and dependency key can seed a new
+commit. Exact cache hits still build/load an image and run the unchanged
+non-root, database, HTTP health, marketplace and CSS smoke checks.
+The cache is replaced on export rather than continually growing the
+local directory. The build refreshes the base image reference with --pull;
+cached apt layers can still be stale within a week. This is not a
+reproducibility or vulnerability guarantee. The cache holds build layers,
+not production secrets or runtime state. No deployment image is published.
+
+Docker evidence records cache state, number of cached BuildKit steps,
+build seconds (including local cache import/export and image load), and
+smoke seconds. The Actions cache restore/save and builder setup overhead
+must also be counted in job-duration comparisons. The unified report
+includes these fields. Local execution without a cache path still uses
+the original docker build route.
+
+The Docker build context excludes CSA-only sources, hooks, tool-only
+Gemfiles and local vendored bundles. The application Gemfile.lock and
+production source remain included. All existing smoke assertions remain.
+A cold and a warm run must be measured before claiming a net improvement.
