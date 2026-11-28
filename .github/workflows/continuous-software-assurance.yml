@@ -36,6 +36,10 @@ jobs:
             label: "04 Software Verification / IV - Models and requests"
             ruby: true
             mode: check
+          - id: 04-iv-rspec
+            label: "04 Software Verification / IV - RSpec requests"
+            ruby: true
+            mode: check
           - id: 04-pv
             label: "04 Software Verification / PV - Price properties"
             ruby: true
@@ -55,6 +59,10 @@ jobs:
           - id: 06-da
             label: "06 Delivery Assurance / Assets and production boot"
             ruby: true
+            mode: check
+          - id: 06-da-docker
+            label: "06 Delivery Assurance / Production Docker build and smoke"
+            ruby: false
             mode: check
           - id: 07-oa
             label: "07 Operational Assurance / Not applicable to PR"

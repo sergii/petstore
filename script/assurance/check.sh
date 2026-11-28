@@ -24,6 +24,10 @@ case "$1" in
     RAILS_ENV=test bin/rails db:prepare
     bin/rails test test/models/listing_test.rb test/integration
     ;;
+  04-iv-rspec)
+    RAILS_ENV=test bin/rails db:prepare
+    bundle exec rspec --format documentation --format json --out tmp/assurance/rspec.json
+    ;;
   04-pv)
     RAILS_ENV=test bin/rails db:prepare
     bin/rails test test/properties/listing_price_test.rb
@@ -41,7 +45,10 @@ case "$1" in
   06-da)
     RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile
     RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails runner 'puts "Production boot: #{Rails.env}"'
-    echo "Asset compilation and application boot checked; Docker and deployment are not configured."
+    echo "Asset compilation and application boot checked; Docker is checked separately; deployment is not configured."
+    ;;
+  06-da-docker)
+    bash script/assurance/docker_smoke.sh
     ;;
   07-oa)
     echo "NOT APPLICABLE: no deployed production target is defined for this PR demo."
