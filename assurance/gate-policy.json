@@ -1,0 +1,74 @@
+{
+  "schema_version": "0.1",
+  "id": "petstore-pr-preview-v1",
+  "scope": "Configured CSA PR checks only; not release approval, full software assurance, or branch protection.",
+  "checks": {
+    "01-ra": {
+      "expect": "partial",
+      "reason": "Specification inventory only; independent requirements validation is outside the PR preview."
+    },
+    "02-aa": {
+      "expect": "passed"
+    },
+    "03-ca": {
+      "expect": "passed"
+    },
+    "03-ca-rubocop": {
+      "expect": "passed"
+    },
+    "03-ca-brakeman": {
+      "expect": "passed"
+    },
+    "03-ca-secrets": {
+      "expect": "passed"
+    },
+    "04-bv": {
+      "expect": "passed"
+    },
+    "04-bv-gherkin": {
+      "expect": "passed"
+    },
+    "04-iv": {
+      "expect": "passed"
+    },
+    "04-iv-rspec": {
+      "expect": "passed"
+    },
+    "04-pv": {
+      "expect": "passed"
+    },
+    "04-qv-accessibility": {
+      "expect": "passed"
+    },
+    "04-vv-coverage": {
+      "expect": "passed"
+    },
+    "04-vv-mutant": {
+      "expect": "passed"
+    },
+    "05-sa": {
+      "expect": "partial",
+      "reason": "Locked dependency availability only; SBOM, signing and reproducibility are outside this gate."
+    },
+    "05-sa-audit": {
+      "expect": "passed"
+    },
+    "06-da": {
+      "expect": "passed"
+    },
+    "06-da-docker": {
+      "expect": "passed"
+    },
+    "07-oa": {
+      "expect": "not_applicable",
+      "reason": "No deployed target exists."
+    },
+    "08-dca": {
+      "expect": "partial",
+      "reason": "Relative links and source diff only; rendered preview is separately required."
+    },
+    "08-dca-build": {
+      "expect": "passed"
+    }
+  }
+}

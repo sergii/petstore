@@ -188,3 +188,29 @@ jobs:
           path: tmp/assurance-report/
           if-no-files-found: error
           retention-days: 14
+
+  gate:
+    name: "10 Assurance Gate / PR policy"
+    needs: [assurance, report]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: csa-unified-report
+          path: tmp/assurance-gate-input
+      - name: Evaluate scoped PR gate
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.assurance.result }}
+          REPORT_RESULT: ${{ needs.report.result }}
+        run: python3 script/assurance/gate.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: csa-gate-decision
+          path: tmp/assurance-gate/
+          if-no-files-found: error
+          retention-days: 14

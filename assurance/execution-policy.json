@@ -146,5 +146,12 @@
     "feature_branch_before_pr": "local hooks or manual CI; automatic push CI is intentionally not scheduled",
     "benchmark": "unchanged",
     "bundler_cache": true
+  },
+  "pr_gate": {
+    "state": "implemented",
+    "policy": "assurance/gate-policy.json",
+    "job": "10 Assurance Gate / PR policy",
+    "enforcement": "workflow check only; not registered as required in branch protection",
+    "scope": "CSA preview checks, not baseline CI or release approval"
   }
 }

@@ -15,6 +15,7 @@ case "$1" in
     git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
     python3 script/assurance/policy.py
     python3 script/assurance/test_policy.py
+    python3 script/assurance/test_gate.py
     for hook in bin/assurance .githooks/pre-commit .githooks/pre-push; do bash -n "$hook"; done
     python3 script/assurance/test_pre_commit.py
     bash -n script/assurance/docker_smoke.sh

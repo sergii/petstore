@@ -149,7 +149,7 @@ with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
         summary.write(f"\n### {domain}\n\n| Check | Evidence status |\n|---|---|\n")
         for row in rows:
             summary.write(f"| {row['label'].split(' / ', 1)[-1]} | {labels[row['status']]} |\n")
-    summary.write("\nDownload **csa-unified-report** and open index.html. No aggregate merge gate is configured.\n")
+    summary.write("\nDownload **csa-unified-report** and open index.html. The separate scoped PR gate evaluates this report; branch protection is not configured.\n")
 print(f"Evidence assessment: {assessment}; counts: {counts}")
 if issues or (matrix != "success" and not counts.get("failed")):
     raise SystemExit("Missing, inconsistent, or unexplained upstream evidence")

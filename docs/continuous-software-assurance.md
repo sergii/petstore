@@ -267,3 +267,22 @@ The Docker build context excludes CSA-only sources, hooks, tool-only
 Gemfiles and local vendored bundles. The application Gemfile.lock and
 production source remain included. All existing smoke assertions remain.
 A cold and a warm run must be measured before claiming a net improvement.
+
+## Scoped PR Assurance Gate
+
+The final job evaluates `assurance/gate-policy.json` against the catalog,
+unified report, current run identity and actual matrix/report job outcomes.
+All configured full checks must pass; missing, duplicate, stale, unknown
+or unexpectedly partial evidence blocks the gate. The three limited-scope
+checks and one operational N/A have explicit scope reasons. These are not
+waivers of failing checks. Brakeman and Mutant remain required, with no
+suppression. The gate writes `csa-gate-decision/gate-decision.json` with
+the decision, policy SHA-256, scope limitations and blocking reasons.
+Twelve unit tests cover the policy evaluator's positive and negative cases.
+
+This gate is a workflow check, not configured as required branch protection.
+It does not independently aggregate baseline CI, enforce release policy,
+verify evidence cryptographically, or protect policy files from PR edits.
+A future required gate needs a trusted policy source, protected changes,
+and explicit treatment of baseline CI and merge-queue state. Existing
+reports remain available when the gate fails. No repository setting is changed.
