@@ -13,7 +13,15 @@ case "$1" in
     ;;
   03-ca)
     git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
-    echo "Ruby syntax only; lint, SAST and secrets scanning are not configured."
+    echo "Ruby syntax only; lint and SAST are checked separately. Secret scanning is not configured."
+    ;;
+  03-ca-rubocop)
+    gem install rubocop --version 1.93.0 --no-document
+    rubocop _1.93.0_ --lint --format simple --format json --out tmp/assurance/rubocop.json app config test spec script
+    ;;
+  03-ca-brakeman)
+    gem install brakeman --version 8.1.1 --no-document
+    brakeman _8.1.1_ -q --no-pager -f json -o tmp/assurance/brakeman.json
     ;;
   04-bv)
     RAILS_ENV=test bin/rails db:prepare
@@ -35,12 +43,19 @@ case "$1" in
   04-qv)
     echo "NOT CONFIGURED: performance budgets, accessibility and security runtime checks."
     ;;
-  04-vv)
-    echo "NOT CONFIGURED: mutation testing, coverage and flakiness measurement."
+  04-vv-coverage)
+    bash script/assurance/verification_tools.sh coverage
+    ;;
+  04-vv-mutant)
+    bash script/assurance/verification_tools.sh mutation
     ;;
   05-sa)
     BUNDLE_FROZEN=true bundle check
-    echo "Locked dependency availability checked; vulnerability audit, SBOM, signing and reproducibility are not configured."
+    echo "Locked dependency availability checked; advisory audit is separate. SBOM, signing and reproducibility are not configured."
+    ;;
+  05-sa-audit)
+    gem install bundler-audit --version 0.9.3 --no-document
+    bundle-audit _0.9.3_ check --update
     ;;
   06-da)
     RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/rails assets:precompile

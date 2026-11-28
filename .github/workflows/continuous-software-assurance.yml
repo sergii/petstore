@@ -28,6 +28,14 @@ jobs:
             label: "03 Code Assurance / Ruby syntax"
             ruby: false
             mode: check
+          - id: 03-ca-rubocop
+            label: "03 Code Assurance / RuboCop lint"
+            ruby: true
+            mode: check
+          - id: 03-ca-brakeman
+            label: "03 Code Assurance / Brakeman SAST"
+            ruby: true
+            mode: check
           - id: 04-bv
             label: "04 Software Verification / BV - Browser acceptance"
             ruby: true
@@ -48,14 +56,22 @@ jobs:
             label: "04 Software Verification / QV - Inventory only"
             ruby: false
             mode: not_configured
-          - id: 04-vv
-            label: "04 Software Verification / VV - Inventory only"
-            ruby: false
-            mode: not_configured
+          - id: 04-vv-coverage
+            label: "04 Software Verification / VV - SimpleCov coverage"
+            ruby: true
+            mode: check
+          - id: 04-vv-mutant
+            label: "04 Software Verification / VV - Mutant"
+            ruby: true
+            mode: check
           - id: 05-sa
             label: "05 Supply Chain Assurance / Locked dependencies"
             ruby: true
             mode: partial
+          - id: 05-sa-audit
+            label: "05 Supply Chain Assurance / Bundler Audit"
+            ruby: true
+            mode: check
           - id: 06-da
             label: "06 Delivery Assurance / Assets and production boot"
             ruby: true

@@ -1,0 +1,5 @@
+eval_gemfile "Gemfile"
+
+group :test do
+  gem "simplecov", "1.2.0", require: false
+end

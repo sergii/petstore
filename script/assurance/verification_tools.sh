@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export RAILS_ENV=test
+export BUNDLE_FROZEN=false
+export BUNDLE_DEPLOYMENT=false
+
+case "$1" in
+  coverage) export BUNDLE_GEMFILE="$PWD/Gemfile.coverage" ;;
+  mutation) export BUNDLE_GEMFILE="$PWD/Gemfile.mutation" ;;
+  *) echo "Unknown verification tool" >&2; exit 2 ;;
+esac
+
+# Resolve only the extra tooling on top of the application lock.
+cp Gemfile.lock "$BUNDLE_GEMFILE.lock"
+bundle install
+cp "$BUNDLE_GEMFILE.lock" tmp/assurance/resolved-tooling.lock
+bundle exec bin/rails db:prepare
+
+case "$1" in
+  coverage)
+    COVERAGE_SUITE=minitest RUBYOPT="-r$PWD/script/assurance/coverage_boot.rb" bundle exec bin/rails test test/models test/integration test/properties
+    COVERAGE_SUITE=rspec RUBYOPT="-r$PWD/script/assurance/coverage_boot.rb" bundle exec rspec
+    echo "Coverage is baseline-only; no arbitrary threshold. Browser and benchmark tests are excluded."
+    ;;
+  mutation)
+    bundle exec rspec spec/requests/listings_index_spec.rb
+    timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 2 'ListingsController#index'
+    ;;
+esac
