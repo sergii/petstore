@@ -286,3 +286,16 @@ verify evidence cryptographically, or protect policy files from PR edits.
 A future required gate needs a trusted policy source, protected changes,
 and explicit treatment of baseline CI and merge-queue state. Existing
 reports remain available when the gate fails. No repository setting is changed.
+
+## Verified cache and gate, first core extraction
+
+Run 46191217444 restored the BuildKit cache: 21 seconds build, five
+seconds smoke, 50 seconds total job and 11 cached steps. The cold run
+was 92 seconds total; the original build was 60 seconds total. These
+are single observations. Gate unit tests passed and the gate blocked
+Brakeman and Mutant as intended.
+
+See [CSA extraction boundary](assurance-extraction.md) for the first
+provider-independent core extraction and unresolved findings. The
+existing workflow still uses the same evidence format and project
+policy. No external package or repository has been created.

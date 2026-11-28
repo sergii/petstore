@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 from pathlib import Path
+from csa_core.evidence import validate_evidence
 
 collected = Path("tmp/assurance-collected")
 out = Path("tmp/assurance-report")
@@ -67,21 +68,7 @@ for check in catalog:
             raise ValueError(f"Expected one evidence record, found {len(candidates)}")
         p = candidates[0]
         data = load(p)
-        expected = {"check_id": cid, "label": check["label"], "schema_version": "0.1", **identity}
-        if any(data.get(k) != v for k, v in expected.items()):
-            raise ValueError("Evidence identity or schema mismatch")
-        code = data["exit_code"]
-        if type(code) is not int or code < 0:
-            raise ValueError("Invalid exit code")
-        status = "failed" if code else {"check": "passed", "partial": "partial",
-                  "not_configured": "not_configured", "not_applicable": "not_applicable"}[check["mode"]]
-        if data["status"] != status:
-            raise ValueError("Status inconsistent with check mode or exit code")
-        duration = data["check_duration_seconds"]
-        if type(duration) is not int or duration < 0:
-            raise ValueError("Invalid check duration")
-        entry = {"check_id": cid, "label": check["label"], "status": status,
-                 "check_duration_seconds": duration, "detail": f"Exit code {code}; check execution {duration} s"}
+        entry = validate_evidence(data, check, identity)
         try:
             value = read_metrics(cid, p.parent)
             if value is not None:
@@ -94,8 +81,8 @@ for check in catalog:
         if cid == "08-dca-build" and (p.parent / "documentation/index.html").is_file():
             shutil.copytree(p.parent / "documentation", out / "documentation", dirs_exist_ok=True)
             links.append(("Documentation before / after", "documentation/index.html"))
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        entry["detail"] = str(error)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        entry = {"check_id": cid, "label": check["label"], "status": "unknown", "detail": str(error)}
         issues.append(cid)
     results.append(entry)
 

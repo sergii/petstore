@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1",
+  "observations": [
+    {
+      "run_id": 46190466114,
+      "kind": "original",
+      "job_seconds": 60
+    },
+    {
+      "run_id": 46190995401,
+      "kind": "cold",
+      "job_seconds": 92,
+      "build_seconds": 67,
+      "smoke_seconds": 5,
+      "cached_steps": 0
+    },
+    {
+      "run_id": 46191217444,
+      "kind": "restored",
+      "job_seconds": 50,
+      "build_seconds": 21,
+      "smoke_seconds": 5,
+      "cached_steps": 11,
+      "cache_bytes": 266808370
+    }
+  ],
+  "limitations": [
+    "Single observations on different commits; no statistical inference.",
+    "Warm cache was restored across commits, not an exact SHA cache hit.",
+    "All observed Docker smoke checks passed."
+  ]
+}

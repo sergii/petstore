@@ -2,7 +2,7 @@ import copy
 import json
 import unittest
 from pathlib import Path
-from gate import evaluate
+from csa_core.gate import evaluate
 
 class GateTest(unittest.TestCase):
     def setUp(self):
