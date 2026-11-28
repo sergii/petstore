@@ -24,6 +24,8 @@ def evaluate(policy, catalog, report, identity, matrix_result, report_result):
         failures.append("Report identity or schema mismatch")
     if report.get("matrix_result") != matrix_result:
         failures.append("Matrix result mismatch")
+    if report.get("evidence_issues"):
+        failures.append("Report contains evidence integrity issues")
     if report.get("assessment") not in ("passed", "incomplete"):
         failures.append("Evidence assessment is not successful within scope")
     rows = report["checks"]

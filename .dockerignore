@@ -25,3 +25,5 @@ Gemfile.mutation*
 Gemfile.gherkin*
 vendor/bundle
 **/__pycache__
+
+bin/csa
