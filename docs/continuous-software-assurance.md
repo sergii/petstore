@@ -171,3 +171,40 @@ their observed scope. Reports are retained for 14 days.
 The check catalog is checked against the matrix to detect drift. A partial
 rerun may leave earlier-attempt evidence, which is deliberately rejected.
 Use a full workflow rerun when generating a fresh complete report.
+
+## Execution policy and local hooks
+
+Run 46188259507 generated the first unified HTML report: 15 passed,
+two failed, three partial and one not applicable check. The report job
+itself passed. No aggregate gate is active.
+
+The versioned execution policy lives in `assurance/execution-policy.json`.
+The PR profile still runs every existing check. No impact-based skipping or
+evidence reuse is enabled. The baseline CI push workflow is unchanged.
+Merge queue, nightly schedules and release checks are explicitly planned,
+not active. Deployment and production checks are not applicable yet.
+
+```sh
+bin/assurance policy
+bin/assurance local
+bin/assurance install-hooks
+```
+
+Hook installation is opt-in and refuses to overwrite an existing hooksPath
+or existing pre-commit/pre-push hooks. Pre-commit checks staged whitespace
+and staged Ruby, JSON and shell syntax. If Gitleaks is installed locally it
+also scans staged changes; otherwise the PR scanner remains authoritative.
+No network install is performed in hooks.
+
+Pre-push runs the local profile for clean HEAD branch updates. It refuses
+dirty tracked or nonignored untracked files to avoid testing different
+sources from those pushed. Other ref updates do not claim local evidence.
+The fast profile runs Zeitwerk, Ruby syntax, Minitest models/requests,
+RSpec and generated price checks. It requires installed dependencies
+and a usable local test database; it does not build Docker or run browser
+tests. Hooks are bypassable and do not replace CI.
+
+Budgets of five seconds for pre-commit and sixty seconds for pre-push are
+targets only. They have not been measured or enforced. No production
+artifact is created by these local commands. CI checks the policy catalog
+and rejects incomplete PR policies.

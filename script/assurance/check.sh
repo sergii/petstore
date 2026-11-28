@@ -13,6 +13,9 @@ case "$1" in
     ;;
   03-ca)
     git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
+    python3 script/assurance/policy.py
+    python3 script/assurance/test_policy.py
+    bash -n bin/assurance .githooks/pre-commit .githooks/pre-push
     echo "Ruby syntax only; lint and SAST are checked separately. Secret scanning is checked separately."
     ;;
   03-ca-rubocop)
