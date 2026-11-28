@@ -1,7 +1,7 @@
 # Continuous Software Assurance (preview)
 
 This is an opt-in PR visualization experiment, not a new required merge gate.
-The existing CI and system benchmark workflows remain unchanged.
+The existing CI retains its test scope; its triggers and dependency cache were optimized. The system benchmark workflow remains unchanged.
 
 The workflow uses a matrix to display eight assurance domains and five
 software verification subgroups. GitHub renders them as named jobs, not a
@@ -180,7 +180,7 @@ itself passed. No aggregate gate is active.
 
 The versioned execution policy lives in `assurance/execution-policy.json`.
 The PR profile still runs every existing check. No impact-based skipping or
-evidence reuse is enabled. The baseline CI push workflow is unchanged.
+evidence reuse is enabled. The baseline CI runs on PRs, main pushes and manual dispatch.
 Merge queue, nightly schedules and release checks are explicitly planned,
 not active. Deployment and production checks are not applicable yet.
 
@@ -208,3 +208,30 @@ Budgets of five seconds for pre-commit and sixty seconds for pre-push are
 targets only. They have not been measured or enforced. No production
 artifact is created by these local commands. CI checks the policy catalog
 and rejects incomplete PR policies.
+
+## CI optimization baseline
+
+The baseline is recorded in `assurance/measurements/2026-11-28-ci-baseline.json`.
+For commit 1e8813e, CSA took 122 seconds wall time and 374 summed job seconds,
+including 133 seconds of environment setup. The two baseline CI runs took
+101 and 100 summed job seconds. The System Benchmark took 336 seconds wall
+time and 1072 summed job seconds. An earlier CSA run took 83 seconds wall
+time; runner variance is substantial.
+
+The first optimization keeps every existing test and every CSA check.
+Baseline CI runs on pull requests, main pushes and manual dispatch, removing
+the duplicate feature-branch push run when a PR is updated. Branches without
+a PR no longer get automatic baseline push CI; use local verification or
+open a draft PR. The manual workflow becomes available from the default branch
+after merge. The baseline uses ruby/setup-ruby Bundler caching instead of
+unconditional bundle install, with bundle check still required. CSA uses
+shallow checkout except for the secret scan and two documentation comparisons.
+Each evidence record now includes measured check command duration and the
+unified report ranks its slowest checks. That duration excludes runner setup
+and upload but includes tool installation. The historical API measurement
+and per-check command duration are distinct metrics.
+
+System Benchmark is intentionally unchanged: it is an independent experiment,
+and narrowing its trigger paths or moving it to nightly requires a separate
+coverage decision. Docker caching and test consolidation are deferred until
+the new baseline is measured. No checks or findings are suppressed.

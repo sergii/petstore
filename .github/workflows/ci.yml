@@ -1,7 +1,14 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: baseline-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     # Keep Chrome sandbox enabled on a compatible runner image.
@@ -11,7 +18,8 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0.10'
-      - run: bundle install
+          bundler-cache: true
+      - run: bundle check
       - run: bin/rails db:prepare
         env:
           RAILS_ENV: test
@@ -38,10 +46,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '4.0.10'
+          bundler-cache: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: bundle install
+      - run: bundle check
       - run: bundle exec domstride setup
       - run: bundle exec domstride doctor --json
       - run: bin/rails db:prepare

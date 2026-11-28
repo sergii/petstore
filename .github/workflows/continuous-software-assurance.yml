@@ -103,7 +103,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Only history and base/head comparisons need the complete Git history.
+          fetch-depth: ${{ contains(fromJSON('["03-ca-secrets","08-dca","08-dca-build"]'), matrix.id) && '0' || '1' }}
       - uses: ruby/setup-ruby@v1
         if: matrix.ruby
         with:
@@ -126,11 +127,13 @@ jobs:
           CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
         run: |
           mkdir -p tmp/assurance
+          SECONDS=0
           set +e
           bash script/assurance/check.sh "$CHECK_ID" 2>&1 | tee tmp/assurance/check.log
           rc=${PIPESTATUS[0]}
           set -e
           export CHECK_EXIT="$rc"
+          export CHECK_DURATION_SECONDS="$SECONDS"
           python3 script/assurance/evidence.py
           exit "$rc"
       - name: Upload named evidence artifact

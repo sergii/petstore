@@ -75,7 +75,11 @@ for check in catalog:
                   "not_configured": "not_configured", "not_applicable": "not_applicable"}[check["mode"]]
         if data["status"] != status:
             raise ValueError("Status inconsistent with check mode or exit code")
-        entry = {"check_id": cid, "label": check["label"], "status": status, "detail": f"Exit code {code}"}
+        duration = data["check_duration_seconds"]
+        if type(duration) is not int or duration < 0:
+            raise ValueError("Invalid check duration")
+        entry = {"check_id": cid, "label": check["label"], "status": status,
+                 "check_duration_seconds": duration, "detail": f"Exit code {code}; check execution {duration} s"}
         try:
             value = read_metrics(cid, p.parent)
             if value is not None:
@@ -98,7 +102,11 @@ matrix = os.environ["MATRIX_RESULT"]
 # A reporting job is not a policy gate; upstream checks retain their conclusions.
 # Missing evidence and failed checks must never be presented as assurance success.
 assessment = "failed" if counts.get("failed") or matrix == "failure" else "unknown" if issues or matrix != "success" else "incomplete" if any(counts.get(s) for s in ("partial", "not_configured")) else "passed"
-report = {"schema_version": "0.1", **identity, "matrix_result": matrix,
+timed = [row for row in results if "check_duration_seconds" in row]
+performance = {"timed_checks": len(timed), "sum_check_duration_seconds": sum(row["check_duration_seconds"] for row in timed),
+               "slowest_checks": sorted(timed, key=lambda row: row["check_duration_seconds"], reverse=True)[:5],
+               "scope": "Check command, including tool installation; excludes runner setup and artifact upload; not workflow wall time."}
+report = {"schema_version": "0.1", **identity, "matrix_result": matrix, "performance": performance,
           "assessment": assessment, "counts": counts, "checks": results, "metrics": metrics}
 (out / "assurance.json").write_text(json.dumps(report, indent=2) + "\n")
 labels = {"passed": "Passed", "failed": "Failed", "partial": "Partial",
@@ -123,7 +131,7 @@ page = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="view
 <style>body{{font:15px/1.55 system-ui;color:#20242c;max-width:1120px;margin:36px auto;padding:0 20px}}h1{{font-size:30px}}h2{{font-size:19px}}a{{color:#245ca5}}.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}}.cards div{{border:1px solid #ddd;border-radius:8px;padding:14px}}.cards strong,.cards span{{display:block}}.cards strong{{font-size:27px}}table{{width:100%;border-collapse:collapse;table-layout:auto}}td,th{{text-align:left;padding:10px;border-bottom:1px solid #ddd;vertical-align:top}}th{{font-size:12px;color:#555}}pre{{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}}.passed{{color:#176b38}}.failed{{color:#b42318}}.unknown,.partial{{color:#946200}}section{{margin:28px 0}}code{{overflow-wrap:anywhere}}</style>
 <h1>Continuous Software Assurance</h1><p>{esc(identity['repository'])} · Run {esc(identity['run_id'])} · <code>{esc(identity['commit'])}</code></p>
 <p><strong>Evidence assessment: {esc(assessment.upper())}</strong> · Matrix: {esc(matrix)}. This is a scoped evidence report, not a release or merge approval.</p>
-<div class="cards">{cards}</div><p>{nav}<a href="assurance.json">Machine-readable evidence</a> · <a href="{esc(run_url)}">GitHub Actions and original artifacts</a></p>
+<div class="cards">{cards}</div><p>Measured check execution: {performance["sum_check_duration_seconds"]} s across {performance["timed_checks"]} checks (sum, not elapsed workflow time).</p><p>{nav}<a href="assurance.json">Machine-readable evidence</a> · <a href="{esc(run_url)}">GitHub Actions and original artifacts</a></p>
 {''.join(sections)}</html>"""
 (out / "index.html").write_text(page)
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
@@ -131,6 +139,10 @@ with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
     summary.write("| Status | Count |\n|---|---:|\n")
     for key, label in labels.items():
         summary.write(f"| {label} | {counts.get(key, 0)} |\n")
+    summary.write(f"\nCheck execution total: {performance['sum_check_duration_seconds']} s across {len(timed)} checks; sum, not wall time.\n")
+    summary.write("\n| Slowest checks | Seconds |\n|---|---:|\n")
+    for row in performance["slowest_checks"]:
+        summary.write(f"| {row['check_id']} | {row['check_duration_seconds']} |\n")
     for domain, rows in domains.items():
         summary.write(f"\n### {domain}\n\n| Check | Evidence status |\n|---|---|\n")
         for row in rows:

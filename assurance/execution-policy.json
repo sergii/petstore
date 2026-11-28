@@ -30,7 +30,7 @@
     "pre_push": {
       "state": "implemented",
       "budget_seconds": 60,
-      "execution": "only clean tracked HEAD; branch updates must point at HEAD; other pushes require CI",
+      "execution": "only clean tracked HEAD; branch updates must point at HEAD; other pushes need PR, main CI or explicit manual CI",
       "checks": [
         "02-aa",
         "03-ca",
@@ -41,7 +41,7 @@
     },
     "pull_request": {
       "state": "implemented",
-      "execution": "complete CSA matrix, no impact-based skips",
+      "execution": "complete CSA matrix and baseline CI, no impact-based skips",
       "checks": [
         "01-ra",
         "02-aa",
@@ -95,7 +95,7 @@
     },
     "post_merge": {
       "state": "existing_baseline",
-      "execution": "existing CI push event; no evidence reuse yet",
+      "execution": "baseline CI on main pushes; no evidence reuse yet",
       "checks": [
         "baseline-minitest",
         "baseline-selenium",
@@ -136,5 +136,15 @@
     "no_implicit_evidence_reuse",
     "fail_closed_for_required_evidence"
   ],
-  "budget_note": "Local time budgets are targets, not enforced timeouts or measurements."
+  "budget_note": "Local time budgets are targets, not enforced timeouts or measurements.",
+  "baseline_ci": {
+    "events": [
+      "pull_request",
+      "push:main",
+      "workflow_dispatch"
+    ],
+    "feature_branch_before_pr": "local hooks or manual CI; automatic push CI is intentionally not scheduled",
+    "benchmark": "unchanged",
+    "bundler_cache": true
+  }
 }
