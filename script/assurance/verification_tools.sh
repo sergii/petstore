@@ -26,7 +26,7 @@ case "$1" in
     export ASSURANCE_RSPEC_SEED=20261128
     bundle exec rspec spec/requests/listings_index_spec.rb
     rc=0
-    timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 2 'ListingsController#index' || rc=$?
+    timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 1 'ListingsController#index' || rc=$?
     if [[ "$rc" == 1 ]]; then
       if bundle exec mutant session subject 'ListingsController#index' > tmp/assurance/mutation-survivors.txt 2>&1; then
         cat tmp/assurance/mutation-survivors.txt

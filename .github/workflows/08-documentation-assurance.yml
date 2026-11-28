@@ -15,7 +15,7 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -29,7 +29,7 @@ jobs:
             echo "No PR base; source diff unavailable." > tmp/assurance/documentation.diff
           fi
           echo 'Scope: relative links and source diff only.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: 08-source-links
@@ -44,7 +44,7 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -53,7 +53,7 @@ jobs:
           mkdir -p tmp/assurance
           python3 -m pip install --disable-pip-version-check --target tmp/assurance-tools markdown-it-py==3.0.0 mdurl==0.1.2
           PYTHONPATH="$PWD/tmp/assurance-tools" python3 script/assurance/docs_preview.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: 08-rendered-preview

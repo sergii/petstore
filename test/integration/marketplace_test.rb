@@ -10,6 +10,23 @@ class MarketplaceTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "GET and HEAD preserve the protected page for sign-in" do
+    [:get, :head].each do |method|
+      reset!
+      public_send(method, new_listing_path)
+      assert_redirected_to new_session_path
+      post session_path, params: { email_address: "alex@example.com", password: "test-password" }
+      assert_redirected_to new_listing_url
+    end
+  end
+
+  test "an unauthenticated POST does not become a sign-in return destination" do
+    post listings_path, params: { listing: { title: "Unauthorized" } }
+    assert_redirected_to new_session_path
+    post session_path, params: { email_address: "alex@example.com", password: "test-password" }
+    assert_redirected_to root_url
+  end
+
   test "registration creates an authenticated user" do
     assert_difference ["User.count", "Session.count"], 1 do
       post registration_path, params: { user: { name: "Taylor", email_address: " TAYLOR@example.com ", password: "test-password", password_confirmation: "test-password" } }

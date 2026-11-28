@@ -26,3 +26,7 @@ Manual dispatch becomes available once the workflow exists on the default branch
 ## Taxonomy and coverage
 
 See [CSA taxonomy v0.1](assurance-taxonomy.md) for the eight domain capability catalog, current Pet Store scope, naming conventions, and priorities. It distinguishes configured checks from actual assurance coverage. No new engine or framework is required.
+
+## Finding resolution and CI runtime update
+
+Brakeman reported three local diagnostic CLI command-injection false-positive candidates and one GET/HEAD return-path discrepancy. Three exact fingerprints have documented review notes in `config/brakeman.ignore`; no file or scanner check is excluded. They remain visible in the job summary. The HEAD return path now follows GET, while mutating requests do not become sign-in destinations. Integration tests cover these decisions. Search now uses a single read of each filter, trims the query, avoids a redundant LIKE predicate for blank input, and explicitly escapes literal SQL wildcard characters with `ESCAPE '!'`. Request tests cover the literal characters and blank-query SQL shape. Mutation testing retains the original subject and full failure policy, using a single worker to reduce variation; no survivor is waived or threshold lowered. Actions checkout v5, upload-artifact v6 and setup-node v5 use Node 24 runtimes. The separate System Benchmark keeps its test commands and triggers unchanged but receives the same action runtime updates. CI must verify this change.
