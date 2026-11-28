@@ -91,7 +91,11 @@ case "$1" in
     else
       echo "No PR base: documentation diff not available." > tmp/assurance/documentation.diff
     fi
-    echo "Documentation source and internal links checked; rendered site preview is not configured."
+    echo "Documentation source and internal links checked; rendered preview is separate."
+    ;;
+  08-dca-build)
+    python3 -m pip install --disable-pip-version-check --target tmp/assurance-tools markdown-it-py==3.0.0 mdurl==0.1.2
+    PYTHONPATH="$PWD/tmp/assurance-tools" python3 script/assurance/docs_preview.py
     ;;
   *) echo "Unknown check: $1" >&2; exit 2 ;;
 esac

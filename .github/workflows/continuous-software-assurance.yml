@@ -96,6 +96,10 @@ jobs:
             label: "08 Documentation Assurance / Links and source diff"
             ruby: false
             mode: partial
+          - id: 08-dca-build
+            label: "08 Documentation Assurance / Rendered documentation preview"
+            ruby: false
+            mode: check
     steps:
       - uses: actions/checkout@v4
         with:
@@ -139,4 +143,29 @@ jobs:
             tmp/screenshots/
             tmp/chrome.log
           if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: "09 Assurance Report / Unified evidence"
+    needs: assurance
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: csa-*-evidence
+          path: tmp/assurance-collected
+      - name: Build unified report
+        env:
+          MATRIX_RESULT: ${{ needs.assurance.result }}
+        run: python3 script/assurance/report.py
+      - name: Upload unified report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csa-unified-report
+          path: tmp/assurance-report/
+          if-no-files-found: error
           retention-days: 14

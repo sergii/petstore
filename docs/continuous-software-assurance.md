@@ -21,7 +21,7 @@ custom collapsible tree. Each executed job uploads a distinct
 | SA | Frozen dependency check; Bundler Audit advisory scan |
 | DA | Rails production asset compilation and boot; production Docker image build and HTTP smoke |
 | OA | Not applicable to this PR demo |
-| DCA | Markdown relative links and source diff; no rendered site |
+| DCA | Markdown relative links, source diff and rendered before/after preview |
 
 Green inventory jobs mean the inventory command succeeded, not that
 unimplemented controls passed. Setup failures may prevent evidence creation;
@@ -146,3 +146,28 @@ Run 46187311687 confirmed Gitleaks and axe-core passed. Brakeman and Mutant
 remain red. Mutant returned 81/91 after previously reporting 83/91; the
 cause of the variation is not yet established. The mutation job now uses
 a fixed RSpec seed to make subsequent comparisons more controlled.
+
+## Unified assurance report and documentation preview
+
+Run 46187625718 confirmed all four Turnip examples passed. Mutant measured
+82/91 killed (90.10%) with a fixed RSpec seed; the previous variation is
+still unresolved.
+
+The report job runs after the assurance matrix, including on failure.
+It validates one record per expected check and binds each record to the
+repository, tested commit, workflow run, attempt and event. Missing or
+inconsistent evidence is unknown, not passed. A failed upstream check
+remains failed even if the report itself is generated successfully.
+The report is informational, not a new required merge gate.
+
+Download `csa-unified-report`, unzip and open `index.html`. The archive
+includes a JSON assessment, a grouped HTML dashboard, a living-specification
+report and a rendered Markdown documentation preview with before/after
+links. No external hosting, visual pixel diff or general diagram rendering
+is implemented. The Markdown renderer is pinned; external links are not
+fetched. Coverage remains separate by suite and mutation results retain
+their observed scope. Reports are retained for 14 days.
+
+The check catalog is checked against the matrix to detect drift. A partial
+rerun may leave earlier-attempt evidence, which is deliberately rejected.
+Use a full workflow rerun when generating a fresh complete report.

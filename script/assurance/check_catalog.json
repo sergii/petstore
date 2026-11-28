@@ -1,0 +1,107 @@
+[
+  {
+    "id": "01-ra",
+    "label": "01 Requirements Assurance / Specification inventory",
+    "mode": "partial"
+  },
+  {
+    "id": "02-aa",
+    "label": "02 Architecture Assurance / Zeitwerk",
+    "mode": "check"
+  },
+  {
+    "id": "03-ca",
+    "label": "03 Code Assurance / Ruby syntax",
+    "mode": "check"
+  },
+  {
+    "id": "03-ca-rubocop",
+    "label": "03 Code Assurance / RuboCop lint",
+    "mode": "check"
+  },
+  {
+    "id": "03-ca-brakeman",
+    "label": "03 Code Assurance / Brakeman SAST",
+    "mode": "check"
+  },
+  {
+    "id": "03-ca-secrets",
+    "label": "03 Code Assurance / Gitleaks secrets",
+    "mode": "check"
+  },
+  {
+    "id": "04-bv",
+    "label": "04 Software Verification / BV - Browser acceptance",
+    "mode": "check"
+  },
+  {
+    "id": "04-bv-gherkin",
+    "label": "04 Software Verification / BV - Executable Gherkin",
+    "mode": "check"
+  },
+  {
+    "id": "04-iv",
+    "label": "04 Software Verification / IV - Models and requests",
+    "mode": "check"
+  },
+  {
+    "id": "04-iv-rspec",
+    "label": "04 Software Verification / IV - RSpec requests",
+    "mode": "check"
+  },
+  {
+    "id": "04-pv",
+    "label": "04 Software Verification / PV - Price properties",
+    "mode": "check"
+  },
+  {
+    "id": "04-qv-accessibility",
+    "label": "04 Software Verification / QV - Accessibility (axe-core)",
+    "mode": "check"
+  },
+  {
+    "id": "04-vv-coverage",
+    "label": "04 Software Verification / VV - SimpleCov coverage",
+    "mode": "check"
+  },
+  {
+    "id": "04-vv-mutant",
+    "label": "04 Software Verification / VV - Mutant",
+    "mode": "check"
+  },
+  {
+    "id": "05-sa",
+    "label": "05 Supply Chain Assurance / Locked dependencies",
+    "mode": "partial"
+  },
+  {
+    "id": "05-sa-audit",
+    "label": "05 Supply Chain Assurance / Bundler Audit",
+    "mode": "check"
+  },
+  {
+    "id": "06-da",
+    "label": "06 Delivery Assurance / Assets and production boot",
+    "mode": "check"
+  },
+  {
+    "id": "06-da-docker",
+    "label": "06 Delivery Assurance / Production Docker build and smoke",
+    "mode": "check"
+  },
+  {
+    "id": "07-oa",
+    "label": "07 Operational Assurance / Not applicable to PR",
+    "mode": "not_applicable"
+  },
+  {
+    "id": "08-dca",
+    "label": "08 Documentation Assurance / Links and source diff",
+    "mode": "partial"
+  },
+  {
+    "id": "08-dca-build",
+    "label": "08 Documentation Assurance / Rendered documentation preview",
+    "mode": "check"
+  }
+]
