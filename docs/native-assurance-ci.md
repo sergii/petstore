@@ -22,3 +22,7 @@ Brakeman and Mutant retain their genuine failures; no suppression or
 continue-on-error is added. Native Docker build runs without cross-run
 BuildKit cache in this simple configuration. System Benchmark is unchanged. The former baseline CI workflow is replaced by the Software Verification workflow: the full default `bin/rails test` suite, Selenium system suite and Domstride setup/doctor/system suite are retained. Software Verification now also runs on pushes to main; the other seven domains remain PR/manual checks. Property testing and coverage deliberately repeat overlapping tests to expose distinct evidence. Feature branch pushes without a PR no longer run baseline CI automatically. No branch protection or repository settings change. Existing required-check configuration could not be read by the integration (403); review and migrate any old `test` and `domstride` required check names before merging.
 Manual dispatch becomes available once the workflow exists on the default branch. The engine experiment is preserved in PR #4.
+
+## Taxonomy and coverage
+
+See [CSA taxonomy v0.1](assurance-taxonomy.md) for the eight domain capability catalog, current Pet Store scope, naming conventions, and priorities. It distinguishes configured checks from actual assurance coverage. No new engine or framework is required.
