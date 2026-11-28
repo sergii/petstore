@@ -44,6 +44,10 @@ jobs:
             label: "04 Software Verification / BV - Browser acceptance"
             ruby: true
             mode: check
+          - id: 04-bv-gherkin
+            label: "04 Software Verification / BV - Executable Gherkin"
+            ruby: true
+            mode: check
           - id: 04-iv
             label: "04 Software Verification / IV - Models and requests"
             ruby: true

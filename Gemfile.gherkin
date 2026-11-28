@@ -1,0 +1,5 @@
+eval_gemfile "Gemfile"
+
+group :test do
+  gem "turnip", "4.4.1", require: false
+end

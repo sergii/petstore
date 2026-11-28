@@ -5,7 +5,7 @@ case "$1" in
     echo "Inventory only: business requirements and scenario IDs, not requirements validation."
     git ls-files 'features/*.feature' 'features/**/*.feature'
     grep -R -nE 'Feature:|Scenario:|Scenario Outline:|@scenario:' features
-    echo "Gherkin step execution and independent human approval are not configured."
+    echo "Executable Gherkin is checked separately; independent human approval is not configured."
     ;;
   02-aa)
     RAILS_ENV=test bin/rails zeitwerk:check
@@ -35,7 +35,10 @@ case "$1" in
   04-bv)
     RAILS_ENV=test bin/rails db:prepare
     SYSTEM_TEST_DRIVER=selenium bin/rails test:system
-    echo "Browser business flows executed; Gherkin is not an executable suite here."
+    echo "Browser business flows executed; Executable Gherkin is checked separately."
+    ;;
+  04-bv-gherkin)
+    bash script/assurance/gherkin.sh
     ;;
   04-iv)
     RAILS_ENV=test bin/rails db:prepare

@@ -10,10 +10,10 @@ custom collapsible tree. Each executed job uploads a distinct
 
 | Domain | Implemented scope |
 | --- | --- |
-| RA | Gherkin specification inventory only; no requirements validation |
+| RA | Gherkin specification inventory; execution checked in BV; no independent requirements validation |
 | AA | Zeitwerk autoload consistency |
 | CA | Ruby syntax; RuboCop lint; Brakeman SAST; Gitleaks secret scanning |
-| SV/BV | Existing Selenium business system tests |
+| SV/BV | Existing Selenium business system tests; executable Gherkin via Turnip |
 | SV/IV | Existing Minitest model and HTTP integration tests; independent RSpec request job |
 | SV/PV | Seeded generated price property checks |
 | SV/QV | Automated accessibility checks on three guest pages |
@@ -26,7 +26,7 @@ custom collapsible tree. Each executed job uploads a distinct
 Green inventory jobs mean the inventory command succeeded, not that
 unimplemented controls passed. Setup failures may prevent evidence creation;
 GitHub job failure remains visible. No aggregate assurance gate is enabled.
-Mobile clients, an independent API contract, real Gherkin execution,
+Mobile clients, an independent API contract,
 full-suite mutation, performance budgets and reproducible builds are not claimed.
 The additional workflow intentionally duplicates selected baseline checks
 for visual comparison; consolidate only after reviewing the experiment.
@@ -123,3 +123,26 @@ retaining their full JSON reports. No findings are converted to success.
   WCAG compliance.
 - Mutant now attempts to export detailed surviving mutations via the session
   command, preserving the original mutation exit code.
+
+## Executable specifications (Turnip)
+
+The original listing feature runs via Turnip 4.4.1 and RSpec in a separate
+tooling bundle, using Capybara RackTest. The existing four examples
+(one happy path and three outline rows) are mandatory; zero examples,
+pending examples, or failures fail the check. A field/value header was added
+to the original tables for reliable table mapping. No business expectation
+was removed.
+
+RackTest submits invalid input directly to Rails, including non-numeric prices
+that a native browser may prevent from being submitted. This validates server
+behavior, not browser constraint validation. Existing Selenium acceptance
+tests still cover JavaScript and browser behavior separately.
+
+The job uploads raw RSpec JSON and a standalone escaped HTML report with
+scenario outcomes and feature source. This is a downloadable living-specification
+report, not a hosted documentation site. Tooling resolution is not frozen yet.
+
+Run 46187311687 confirmed Gitleaks and axe-core passed. Brakeman and Mutant
+remain red. Mutant returned 81/91 after previously reporting 83/91; the
+cause of the variation is not yet established. The mutation job now uses
+a fixed RSpec seed to make subsequent comparisons more controlled.

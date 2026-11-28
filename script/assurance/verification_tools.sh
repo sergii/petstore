@@ -23,6 +23,7 @@ case "$1" in
     echo "Coverage is baseline-only; no arbitrary threshold. Browser and benchmark tests are excluded."
     ;;
   mutation)
+    export ASSURANCE_RSPEC_SEED=20261128
     bundle exec rspec spec/requests/listings_index_spec.rb
     rc=0
     timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 2 'ListingsController#index' || rc=$?
