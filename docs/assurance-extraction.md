@@ -106,3 +106,22 @@ This pilot is not a trusted security boundary: commands and policy are
 caller-controlled, and branch protection remains unchanged. No secrets
 are inherited or passed explicitly. GitHub-hosted Ubuntu and optional
 Ruby setup are the only supported environment profile for this pilot.
+
+## Standalone distribution candidate
+
+TestBench run 46199567068 completed all ten jobs, including an
+allowed_within_scope gate. Pet Store run 46199511337 produced its report
+and correctly blocked Brakeman and Mutant. Both baseline workflows passed.
+This validates the shared engine on two Rails configurations, not on
+different programming languages or CI providers.
+
+The source exporter creates a src-layout Python package, six packaged
+schemas, installed csa entry point, reusable workflow and standalone smoke
+test. The exported workflow takes the core repository as an input instead
+of hardcoding Pet Store. The separate package-preview CI builds a wheel,
+installs it into a fresh virtual environment and runs positive and
+negative round trips outside the repository. Source tarball and wheel are
+uploaded only after success. No publication occurs. Distribution name
+csa-core-preview is provisional; license and final repository name remain
+owner decisions. Pet Store has no detected license, so no license grant is
+inferred. Both reference PRs continue to use their existing pinned code.

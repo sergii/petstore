@@ -1,0 +1,47 @@
+name: CSA standalone package preview
+on:
+  pull_request:
+    paths:
+      - 'script/assurance/**'
+      - 'assurance/schemas/**'
+      - '.github/workflows/csa-reusable.yml'
+      - '.github/workflows/csa-package-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    name: Export and verify standalone package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Export source
+        run: python script/assurance/export_package.py "$RUNNER_TEMP/csa-source"
+      - name: Build wheel
+        run: |
+          python -m pip install setuptools==80.9.0 wheel==0.45.1
+          python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$RUNNER_TEMP/csa-dist" "$RUNNER_TEMP/csa-source"
+      - name: Test installed wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/csa-venv"
+          "$RUNNER_TEMP/csa-venv/bin/python" -m pip install --no-index --no-deps "$RUNNER_TEMP"/csa-dist/*.whl
+          cd "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/csa-venv/bin:$PATH"
+          csa --version
+          python "$RUNNER_TEMP/csa-source/smoke.py"
+      - name: Archive standalone source
+        run: |
+          cd "$RUNNER_TEMP/csa-source"
+          tar --exclude='./build' --exclude='*.egg-info' --exclude='__pycache__' -czf "$RUNNER_TEMP/csa-dist/csa-source.tar.gz" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csa-standalone-package-preview
+          path: ${{ runner.temp }}/csa-dist/
+          if-no-files-found: error
+          retention-days: 14
