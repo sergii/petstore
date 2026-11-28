@@ -36,6 +36,10 @@ jobs:
             label: "03 Code Assurance / Brakeman SAST"
             ruby: true
             mode: check
+          - id: 03-ca-secrets
+            label: "03 Code Assurance / Gitleaks secrets"
+            ruby: false
+            mode: check
           - id: 04-bv
             label: "04 Software Verification / BV - Browser acceptance"
             ruby: true
@@ -52,10 +56,10 @@ jobs:
             label: "04 Software Verification / PV - Price properties"
             ruby: true
             mode: check
-          - id: 04-qv
-            label: "04 Software Verification / QV - Inventory only"
-            ruby: false
-            mode: not_configured
+          - id: 04-qv-accessibility
+            label: "04 Software Verification / QV - Accessibility (axe-core)"
+            ruby: true
+            mode: check
           - id: 04-vv-coverage
             label: "04 Software Verification / VV - SimpleCov coverage"
             ruby: true
@@ -97,6 +101,10 @@ jobs:
         with:
           ruby-version: '4.0.10'
           bundler-cache: true
+      - uses: actions/setup-node@v4
+        if: matrix.id == '04-qv-accessibility'
+        with:
+          node-version: '22'
       - name: Execute check and record evidence
         env:
           CHECK_ID: ${{ matrix.id }}

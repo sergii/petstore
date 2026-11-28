@@ -24,6 +24,15 @@ case "$1" in
     ;;
   mutation)
     bundle exec rspec spec/requests/listings_index_spec.rb
-    timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 2 'ListingsController#index'
+    rc=0
+    timeout 600 bundle exec mutant run --use rspec --usage opensource --require ./script/assurance/mutant_boot -j 2 'ListingsController#index' || rc=$?
+    if [[ "$rc" == 1 ]]; then
+      if bundle exec mutant session subject 'ListingsController#index' > tmp/assurance/mutation-survivors.txt 2>&1; then
+        cat tmp/assurance/mutation-survivors.txt
+      else
+        echo "Mutant session detail unavailable; inspect mutation-survivors.txt."
+      fi
+    fi
+    exit "$rc"
     ;;
 esac

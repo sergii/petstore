@@ -12,11 +12,11 @@ custom collapsible tree. Each executed job uploads a distinct
 | --- | --- |
 | RA | Gherkin specification inventory only; no requirements validation |
 | AA | Zeitwerk autoload consistency |
-| CA | Ruby syntax; RuboCop lint; Brakeman SAST |
+| CA | Ruby syntax; RuboCop lint; Brakeman SAST; Gitleaks secret scanning |
 | SV/BV | Existing Selenium business system tests |
 | SV/IV | Existing Minitest model and HTTP integration tests; independent RSpec request job |
 | SV/PV | Seeded generated price property checks |
-| SV/QV | Not configured |
+| SV/QV | Automated accessibility checks on three guest pages |
 | SV/VV | SimpleCov line/branch baseline; targeted Mutant experiment |
 | SA | Frozen dependency check; Bundler Audit advisory scan |
 | DA | Rails production asset compilation and boot; production Docker image build and HTTP smoke |
@@ -27,7 +27,7 @@ Green inventory jobs mean the inventory command succeeded, not that
 unimplemented controls passed. Setup failures may prevent evidence creation;
 GitHub job failure remains visible. No aggregate assurance gate is enabled.
 Mobile clients, an independent API contract, real Gherkin execution,
-full-suite mutation, secret scanning and reproducible builds are not claimed.
+full-suite mutation, performance budgets and reproducible builds are not claimed.
 The additional workflow intentionally duplicates selected baseline checks
 for visual comparison; consolidate only after reviewing the experiment.
 
@@ -97,3 +97,29 @@ is unchanged. No security finding or mutation is suppressed.
 
 RuboCop and Brakeman now print finding locations in the job log as well as
 retaining their full JSON reports. No findings are converted to success.
+
+## Second quality baseline (run 46186713091)
+
+- RuboCop passed after the three fixes.
+- Mutant: 83/91 killed, eight survived (91.20%); no timeouts.
+- All ten RSpec examples passed.
+- Brakeman retains the same four warnings. The three process calls in diagnostic
+  scripts pass a fixed executable and multiple discrete arguments (not an
+  interpolated shell command). The inputs inspected are local runner options,
+  integer seeds and generated paths; these are candidate false positives, not
+  formally dismissed warnings. HTTP HEAD/GET return-path behavior remains a
+  separate review item. No Brakeman ignore entries are introduced.
+
+## Additional checks
+
+- Gitleaks v8.24.3 scans the tracked snapshot and, for PRs, the base-to-HEAD
+  commit range. Raw scanner logs and secret-bearing reports are not uploaded;
+  evidence contains only rule/location metadata. The scanner image tag is pinned
+  by version, not digest. A manual run has snapshot coverage only.
+- axe-core 4.14.1 runs in Selenium on the marketplace, sign-in and registration
+  pages. The separate assurance script does not change the existing browser
+  benchmark suite or its expected test count. JSON reports include violations,
+  passes and incomplete/manual-review rules. Automated checks do not prove
+  WCAG compliance.
+- Mutant now attempts to export detailed surviving mutations via the session
+  command, preserving the original mutation exit code.

@@ -13,7 +13,7 @@ case "$1" in
     ;;
   03-ca)
     git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
-    echo "Ruby syntax only; lint and SAST are checked separately. Secret scanning is not configured."
+    echo "Ruby syntax only; lint and SAST are checked separately. Secret scanning is checked separately."
     ;;
   03-ca-rubocop)
     gem install rubocop --version 1.93.0 --no-document
@@ -28,6 +28,9 @@ case "$1" in
     brakeman _8.1.1_ -q --no-pager -f json -o tmp/assurance/brakeman.json || rc=$?
     python3 script/assurance/finding_summary.py brakeman
     exit "$rc"
+    ;;
+  03-ca-secrets)
+    bash script/assurance/secrets.sh
     ;;
   04-bv)
     RAILS_ENV=test bin/rails db:prepare
@@ -46,8 +49,12 @@ case "$1" in
     RAILS_ENV=test bin/rails db:prepare
     bin/rails test test/properties/listing_price_test.rb
     ;;
-  04-qv)
-    echo "NOT CONFIGURED: performance budgets, accessibility and security runtime checks."
+  04-qv-accessibility)
+    npm install --prefix tmp/assurance-tools --no-save --package-lock=false --ignore-scripts axe-core@4.14.1
+    export AXE_SOURCE="$PWD/tmp/assurance-tools/node_modules/axe-core/axe.min.js"
+    export SYSTEM_TEST_DRIVER=selenium
+    RAILS_ENV=test bin/rails db:prepare
+    RAILS_ENV=test bundle exec ruby -Itest script/assurance/accessibility_test.rb
     ;;
   04-vv-coverage)
     bash script/assurance/verification_tools.sh coverage
