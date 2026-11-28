@@ -74,3 +74,26 @@ Tool-only Gemfiles resolve from the existing application lock and retain the res
 lock in the evidence artifact. Direct tool versions are pinned, but tool transitive
 dependencies are not frozen until a reviewed lockfile is committed. The app lockfile
 is unchanged. No security finding or mutation is suppressed.
+
+## First quality baseline (run 46186372849)
+
+- RuboCop: 46 inspected files, three offenses. The two controller assignments
+  and benchmark script permissions are addressed without disabling cops.
+- Brakeman: four warnings remain under review; none are suppressed. Three
+  medium-confidence command-injection warnings are in benchmark/profile scripts
+  using process argument arrays and generated paths. Their input boundaries need
+  review before deciding whether they are false positives. One weak-confidence
+  HTTP verb confusion warning is in authentication: HEAD and GET are treated
+  differently when storing a return URL. Do not alter that behavior solely
+  to silence the scanner.
+- Mutant: 81/91 killed, 10 survived, no timeouts (89.01%). The first reported
+  survivor substitutes fetch(:category) for [:category] inside a guard that
+  already checks the category value. This is plausibly equivalent; do not
+  manufacture a test to kill an equivalent mutation. Additional request tests
+  cover title-only search, filter composition, ordering and underscore escaping.
+- SimpleCov baseline: Minitest line 77.24%, branch 40.90%; RSpec line 64.13%,
+  branch 22.72%. These are distinct suites, not combined coverage.
+- Bundler Audit: no known vulnerabilities in the application lockfile at scan time.
+
+RuboCop and Brakeman now print finding locations in the job log as well as
+retaining their full JSON reports. No findings are converted to success.

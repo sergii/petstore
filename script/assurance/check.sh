@@ -17,11 +17,17 @@ case "$1" in
     ;;
   03-ca-rubocop)
     gem install rubocop --version 1.93.0 --no-document
-    rubocop _1.93.0_ --lint --format simple --format json --out tmp/assurance/rubocop.json app config test spec script
+    rc=0
+    rubocop _1.93.0_ --lint --format json --out tmp/assurance/rubocop.json app config test spec script || rc=$?
+    python3 script/assurance/finding_summary.py rubocop
+    exit "$rc"
     ;;
   03-ca-brakeman)
     gem install brakeman --version 8.1.1 --no-document
-    brakeman _8.1.1_ -q --no-pager -f json -o tmp/assurance/brakeman.json
+    rc=0
+    brakeman _8.1.1_ -q --no-pager -f json -o tmp/assurance/brakeman.json || rc=$?
+    python3 script/assurance/finding_summary.py brakeman
+    exit "$rc"
     ;;
   04-bv)
     RAILS_ENV=test bin/rails db:prepare
