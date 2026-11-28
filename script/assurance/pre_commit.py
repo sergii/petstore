@@ -14,7 +14,7 @@ def run():
         path = os.fsdecode(raw)
         if path.endswith(".rb") or path in ("Gemfile", "Rakefile") or path.startswith("Gemfile.") and not path.endswith(".lock"):
             command = ["ruby", "-c"]
-        elif path.endswith(".sh") or path.startswith(".githooks/"):
+        elif path.endswith(".sh") or path.startswith(".githooks/") or path == "bin/assurance":
             command = ["bash", "-n"]
         elif path.endswith(".json"):
             command = None
