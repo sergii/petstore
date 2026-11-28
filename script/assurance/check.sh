@@ -18,6 +18,7 @@ case "$1" in
     python3 script/assurance/test_gate.py
     python3 script/assurance/test_core.py
     python3 script/assurance/test_report_cli.py
+    python3 script/assurance/test_runner.py
     for hook in bin/assurance bin/csa .githooks/pre-commit .githooks/pre-push; do bash -n "$hook"; done
     python3 script/assurance/test_pre_commit.py
     bash -n script/assurance/docker_smoke.sh

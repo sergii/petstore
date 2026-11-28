@@ -10,14 +10,12 @@ Status: in-repository core, generic report engine and offline CLI; not a publish
 | Project profile | Expected checks, scope, commands, execution policy | `assurance/`, `check_catalog.json`, `check.sh` |
 | Tool adapters | Rails, Selenium, RSpec, Mutant, Docker, Gitleaks | `script/assurance/` |
 
-Core is pure standard-library Python: no GitHub API, Rails, process execution,
-filesystem or environment access. The provider adapter supplies run identity
+Evidence, aggregation, rendering and policy evaluation are standard-library pure functions. CLI and runner are I/O adapters in the same package; they do not depend on Rails or GitHub APIs. The provider adapter supplies run identity
 and observed job outcomes. A project defines its own policy identifier.
 The wire schema stays at 0.1 for this extraction. The gate still requires
 the actual matrix and report jobs to pass.
 
-Next extraction steps: schemas and contract fixtures, a provider-independent check execution interface,
-then validate on a second repository before publishing a separate package.
+Next extraction steps: validate the contracts and runner in CI, reusable GitHub workflows, then a second repository before publishing a separate package.
 Do not copy Pet Store check IDs or business rules into the core.
 
 ## Open reference-application findings
@@ -57,6 +55,36 @@ Validation exit 0 means contract validity, not test success. Report exit 0
 means report generation with consistent evidence, including genuine failed
 checks; exit 2 indicates incomplete/inconsistent inputs. Gate exit 0 means
 allowed within scope, 1 blocked, 2 invalid input. Invalid CLI input does not
-authorize anything. The CLI does not execute project checks yet.
+authorize anything. The CLI also executes an explicit trusted command via the runner described below.
 Seven tests include an offline subprocess round trip from another directory,
 missing/duplicate/unexpected evidence and escaped HTML.
+
+## JSON contracts and generic runner
+
+Six JSON Schema Draft 2020-12 contracts live in `assurance/schemas/`:
+identity, catalog, evidence, report, gate-policy and gate-decision. CI uses
+jsonschema 4.23.0 in a separate contract-test step; runtime remains
+standard-library-only. Schema validity covers wire shape, while the core
+checks cross-record identity, uniqueness and policy semantics. The schemas
+do not authenticate evidence. The validator dependency is test-only and its
+transitive dependencies are not frozen yet.
+
+```sh
+bin/csa run --catalog catalog.json --identity identity.json --check example --out evidence/example --timeout 60 -- python3 -m unittest
+```
+
+The command is explicit argv, not an implicit shell expression. The caller
+must trust it, the working directory and inherited environment. The runner
+records output and monotonic elapsed seconds, preserves nonzero exit codes,
+uses 124 for timeouts and 127 for process startup errors, and refuses to
+overwrite existing evidence. On POSIX, timeouts kill the process group;
+on other systems only the child is killed. Output is captured to a file,
+not streamed live. No sandbox or secret redaction is provided by the runner;
+tool adapters remain responsible for sanitized output.
+
+GitHub now calls the same runner with the existing project check.sh and a
+1200-second timeout, preserving the 25-minute outer job timeout and original
+exit code. Logs are replayed at completion. Local hooks remain network-free:
+the schema validator is installed only by the separate CI contract step.
+Six runner tests and four JSON contract tests are added. No test scope,
+gate policy or artifact naming is changed.

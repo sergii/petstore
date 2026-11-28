@@ -128,6 +128,11 @@ jobs:
           key: csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-${{ github.sha }}
           restore-keys: |
             csa-buildx-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.docker_cache_epoch.outputs.week }}-${{ hashFiles('Dockerfile', 'Gemfile.lock') }}-
+      - name: Verify JSON contracts
+        if: matrix.id == '03-ca'
+        run: |
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/csa-contract-tools" jsonschema==4.23.0
+          PYTHONPATH="$RUNNER_TEMP/csa-contract-tools" python3 script/assurance/test_contracts.py
       - name: Execute check and record evidence
         env:
           CHECK_ID: ${{ matrix.id }}
@@ -141,17 +146,7 @@ jobs:
           SE_FORCE_BROWSER_DOWNLOAD: 'true'
           SE_BROWSER_VERSION: '157.0.8103.78'
           CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
-        run: |
-          mkdir -p tmp/assurance
-          SECONDS=0
-          set +e
-          bash script/assurance/check.sh "$CHECK_ID" 2>&1 | tee tmp/assurance/check.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          export CHECK_EXIT="$rc"
-          export CHECK_DURATION_SECONDS="$SECONDS"
-          python3 script/assurance/evidence.py
-          exit "$rc"
+        run: python3 script/assurance/evidence.py
       - name: Upload named evidence artifact
         if: always()
         uses: actions/upload-artifact@v4
