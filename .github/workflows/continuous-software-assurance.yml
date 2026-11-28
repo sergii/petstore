@@ -1,0 +1,106 @@
+name: Continuous Software Assurance (preview)
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: csa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  assurance:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: 01-ra
+            label: "01 Requirements Assurance / Specification inventory"
+            ruby: false
+            mode: partial
+          - id: 02-aa
+            label: "02 Architecture Assurance / Zeitwerk"
+            ruby: true
+            mode: check
+          - id: 03-ca
+            label: "03 Code Assurance / Ruby syntax"
+            ruby: false
+            mode: check
+          - id: 04-bv
+            label: "04 Software Verification / BV - Browser acceptance"
+            ruby: true
+            mode: check
+          - id: 04-iv
+            label: "04 Software Verification / IV - Models and requests"
+            ruby: true
+            mode: check
+          - id: 04-pv
+            label: "04 Software Verification / PV - Price properties"
+            ruby: true
+            mode: check
+          - id: 04-qv
+            label: "04 Software Verification / QV - Inventory only"
+            ruby: false
+            mode: not_configured
+          - id: 04-vv
+            label: "04 Software Verification / VV - Inventory only"
+            ruby: false
+            mode: not_configured
+          - id: 05-sa
+            label: "05 Supply Chain Assurance / Locked dependencies"
+            ruby: true
+            mode: partial
+          - id: 06-da
+            label: "06 Delivery Assurance / Assets and production boot"
+            ruby: true
+            mode: check
+          - id: 07-oa
+            label: "07 Operational Assurance / Not applicable to PR"
+            ruby: false
+            mode: not_applicable
+          - id: 08-dca
+            label: "08 Documentation Assurance / Links and source diff"
+            ruby: false
+            mode: partial
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        if: matrix.ruby
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Execute check and record evidence
+        env:
+          CHECK_ID: ${{ matrix.id }}
+          CHECK_MODE: ${{ matrix.mode }}
+          CHECK_LABEL: ${{ matrix.label }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SE_TIMEOUT: '900'
+          SE_SKIP_DRIVER_IN_PATH: 'true'
+          SE_FORCE_BROWSER_DOWNLOAD: 'true'
+          SE_BROWSER_VERSION: '157.0.8103.78'
+          CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
+        run: |
+          mkdir -p tmp/assurance
+          set +e
+          bash script/assurance/check.sh "$CHECK_ID" 2>&1 | tee tmp/assurance/check.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          export CHECK_EXIT="$rc"
+          python3 script/assurance/evidence.py
+          exit "$rc"
+      - name: Upload named evidence artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csa-${{ matrix.id }}-evidence
+          path: |
+            tmp/assurance/
+            tmp/screenshots/
+            tmp/chrome.log
+          if-no-files-found: warn
+          retention-days: 14
