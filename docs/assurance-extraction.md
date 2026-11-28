@@ -88,3 +88,21 @@ exit code. Logs are replayed at completion. Local hooks remain network-free:
 the schema validator is installed only by the separate CI contract step.
 Six runner tests and four JSON contract tests are added. No test scope,
 gate policy or artifact naming is changed.
+
+## Reusable GitHub workflow pilot
+
+`.github/workflows/csa-reusable.yml` accepts a caller-owned profile and
+gate policy plus a pinned core commit. It checks out the caller revision
+and the engine separately. The plan builds a matrix from catalog entries;
+commands are explicit argv with a timeout and an optional Ruby setup.
+Each check runs on a separate runner. Aggregation and the scoped gate
+use the same core as Pet Store. Artifacts are namespaced by run attempt.
+
+The reusable workflow is initially tested by TestBench; Pet Store retains
+its existing richer workflow and tool metrics. The caller profile may
+cover only a subset of domains; it must not claim full assurance. The
+caller must pin the workflow and core to the same reviewed commit.
+This pilot is not a trusted security boundary: commands and policy are
+caller-controlled, and branch protection remains unchanged. No secrets
+are inherited or passed explicitly. GitHub-hosted Ubuntu and optional
+Ruby setup are the only supported environment profile for this pilot.
