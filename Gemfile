@@ -14,6 +14,7 @@ group :development, :test do
   gem "debug", platforms: %i[mri windows], require: "debug/prelude"
 end
 group :test do
+  gem "rspec-rails", "~> 8.1.0", require: false
   gem "capybara"
   gem "selenium-webdriver"
   gem "domstride", git: "https://github.com/sergii/domstride.git", ref: "a274adb2ecd00905deeef7045203781caaa8e3f1", require: false

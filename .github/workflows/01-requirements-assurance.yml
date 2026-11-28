@@ -1,0 +1,25 @@
+name: "01 Requirements Assurance"
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  specification-inventory:
+    name: "Specification inventory (partial)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Specification inventory (partial)
+        run: |
+          mkdir -p tmp/assurance
+          git ls-files 'features/*.feature' 'features/**/*.feature'
+          grep -R -nE 'Feature:|Scenario:|Scenario Outline:|@scenario:' features
+          echo 'Scope: inventory only; independent requirements validation is not configured.' >> "$GITHUB_STEP_SUMMARY"
