@@ -27,8 +27,10 @@ const byId = id => document.getElementById(id);
 let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
+<%= File.read(File.join(template_dir, "frame_transition.js")) %>
 let frameGeneration = 0, scrollAnimation = 0;
 function render(guided = false) {
+  cancelFrameTransition();
   cancelAnimationFrame(scrollAnimation);
   delete stage.dataset.scrolling;
   const generation = ++frameGeneration;
@@ -39,6 +41,7 @@ function render(guided = false) {
   hotspot.hidden = true;
   frame.onload = () => {
     if (generation !== frameGeneration) return;
+    showFrameTransition(frame, guided);
     const doc = frame.contentDocument;
     const target = doc.querySelector("[data-walkthrough-target]");
     if (!target) return;
