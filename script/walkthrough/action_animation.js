@@ -31,7 +31,7 @@ function recordedTyping(step, nextStep) {
   return {field, value};
 }
 async function playAction() {
-  if (actionBusy || index >= steps.length - 1 || hotspotElement.hidden) return;
+  if (actionBusy || panMoving || index >= steps.length - 1 || hotspotElement.hidden) return;
   if (reducedMotion.matches || typeof cursor.animate !== "function") { move(1); return; }
   cancelAction();
   const generation = actionGeneration, step = steps[index];
