@@ -22,15 +22,23 @@ manifest.fetch("steps").each do |step|
       node.remove
       next
     end
+    # Preserve only the explicit synthetic listing identity needed for the reflow experiment.
+    listing_key = nil
+    if node.name == "article" && node["class"].to_s.split.include?("listing-card") && node["id"].to_s.match?(/\Alisting_\d{1,20}\z/)
+      listing_key = node["id"]
+    end
     node.attribute_nodes.each do |attr|
       next if attributes.include?(attr.name)
       next if node.name == "input" && attr.name == "value" && %w[search submit].include?(node["type"])
       attr.remove
     end
+    node["data-walkthrough-key"] = listing_key if listing_key
     node["type"] = "button" if node.name == "button"
   end
   targets = fragment.css('[data-walkthrough-target="true"]')
   raise "Invalid target count" unless targets.size == (step["target"] ? 1 : 0)
+  keys = fragment.css("[data-walkthrough-key]").map { |node| node["data-walkthrough-key"] }
+  raise "Duplicate listing identity" unless keys.uniq.size == keys.size
   step["markup"] = fragment.to_html
 end
 # Publish the allowlisted representation only, never the raw snapshot.
