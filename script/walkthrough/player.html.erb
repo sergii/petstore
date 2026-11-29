@@ -11,7 +11,7 @@
 <body><main>
 <header><h1 id="title">Interactive walkthrough</h1><p>Click the pulsing hotspot to explore the recorded scenario.</p></header>
 <section aria-label="Walkthrough player">
-<div class="stage"><img id="screen" alt=""><button class="hotspot" id="hotspot" type="button" aria-label="Next recorded step"></button></div>
+<div class="stage"><img id="screen" alt=""><button class="hotspot" id="hotspot" type="button" aria-label="Next recorded step"></button><%= File.read(File.join(__dir__, "hotspot_tooltip.html")) %></div>
 <div class="body">
 <div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
 <progress id="progress" aria-label="Walkthrough progress"></progress>
@@ -25,6 +25,7 @@ const manifest = JSON.parse(document.getElementById("manifest").textContent);
 const steps = manifest.steps;
 const byId = id => document.getElementById(id);
 let index = 0;
+<%= File.read(File.join(__dir__, "hotspot_tooltip.js")) %>
 function render() {
   const step = steps[index], hotspot = byId("hotspot");
   byId("title").textContent = manifest.title;
@@ -40,6 +41,7 @@ function render() {
     hotspot.style.top = (step.hotspot.y * 100) + "%";
     hotspot.setAttribute("aria-label", step.description);
   }
+  updateTooltip(step);
   byId("back").disabled = index === 0;
   byId("next").disabled = index === steps.length - 1;
   byId("progress").max = steps.length;
@@ -64,5 +66,6 @@ document.addEventListener("keydown", event => {
   if (event.key === "ArrowRight") move(1);
   if (event.key === "ArrowLeft") move(-1);
 });
+byId("screen").addEventListener("load", placeTooltip);
 render();
 </script></body></html>
