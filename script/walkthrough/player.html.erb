@@ -15,7 +15,7 @@
 <div class="body">
 <div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
 <progress id="progress" aria-label="Walkthrough progress"></progress>
-<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
+<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="focus-target" aria-pressed="false" disabled>Focus target</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
 </div></section><footer>Recorded system-test screenshots. No live application or user data connection.</footer>
 </main>
 <script type="application/json" id="manifest"><%= payload %></script>
@@ -28,8 +28,10 @@ let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
 <%= File.read(File.join(template_dir, "frame_transition.js")) %>
+<%= File.read(File.join(template_dir, "smart_focus.js")) %>
 let frameGeneration = 0;
 function render(guided = false) {
+  resetFocus();
   cancelFrameTransition();
   const generation = ++frameGeneration;
   cancelAction();
@@ -40,6 +42,7 @@ function render(guided = false) {
     if (generation !== frameGeneration || screen.src !== step.src) return;
     showFrameTransition(screen, guided);
     placeTooltip();
+    syncFocusButton();
   };
   screen.onload = loaded;
   screen.src = step.src;
@@ -59,6 +62,7 @@ function render(guided = false) {
     hotspot.setAttribute("aria-label", step.description);
   }
   updateTooltip(step);
+  syncFocusButton();
   byId("back").disabled = index === 0;
   byId("next").disabled = index === steps.length - 1;
   byId("progress").max = steps.length;
