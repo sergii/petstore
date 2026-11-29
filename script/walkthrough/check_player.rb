@@ -28,7 +28,7 @@ begin
                       Math.abs(h.top + h.height / 2 - s.top - step.hotspot.y * s.height));
     JS
     raise "Hotspot alignment error: #{delta}px" unless delta < 2
-    check_tooltip(driver, wait, 0)
+    check_tooltip_stale_position(driver, wait, 0)
   end
 
   3.times do |index|
