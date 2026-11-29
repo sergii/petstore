@@ -3,7 +3,7 @@ const focusButton = byId("focus-target");
 const focusScreen = byId("screen");
 let focusScale = 1, focusAnimation = null;
 function focusAvailable() {
-  return !hotspotElement.hidden && focusScreen.offsetWidth > 0 && focusScreen.offsetHeight > 0 &&
+  return stage.dataset.fitted !== "true" && !hotspotElement.hidden && focusScreen.offsetWidth > 0 && focusScreen.offsetHeight > 0 &&
     (focusScreen.tagName !== "IMG" || (focusScreen.complete && focusScreen.naturalWidth > 0));
 }
 function syncFocusButton() {

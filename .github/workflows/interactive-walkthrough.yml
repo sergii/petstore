@@ -86,3 +86,35 @@ jobs:
           SE_FORCE_BROWSER_DOWNLOAD: 'true'
           SE_BROWSER_VERSION: '157.0.8103.78'
         run: bundle exec ruby script/walkthrough/check_dom_player.rb tmp/walkthroughs/find-a-listing-dom/index.html
+
+  renderer-benchmark:
+    name: W5 paired renderer benchmark
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SE_TIMEOUT: '900'
+      SE_SKIP_DRIVER_IN_PATH: 'true'
+      SE_FORCE_BROWSER_DOWNLOAD: 'true'
+      SE_BROWSER_VERSION: '157.0.8103.78'
+      WALKTHROUGH_BENCHMARK_ITERATIONS: '3'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: bundle exec domstride setup
+      - run: RAILS_ENV=test bin/rails db:prepare
+      - name: Measure paired renderer capture and build
+        run: bundle exec ruby script/walkthrough/benchmark.rb
+      - uses: actions/upload-artifact@v6
+        with:
+          name: petstore-renderer-benchmark
+          path: tmp/walkthrough-benchmark/results.json
+          if-no-files-found: error
+          retention-days: 14

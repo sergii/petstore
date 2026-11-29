@@ -5,6 +5,7 @@ require_relative "check_frame_transition"
 require_relative "check_smart_focus"
 require_relative "check_smart_pan"
 require_relative "check_transition_policy"
+require_relative "check_adaptive_viewport"
 require_relative "check_dom_morph"
 
 path = File.expand_path(ARGV.fetch(0))
@@ -87,6 +88,7 @@ begin
   raise "Guided scroll absent" unless moving.map { |sample| sample["y"] }.uniq.size > 2
   raise "Hotspot exposed during scroll" if moving.any? { |sample| sample["hotspot"] }
   puts "W2 DOM guided scroll verified at constrained viewport"
+  check_adaptive_viewport(driver, wait, dom: true)
   puts "DOM reconstruction player verified: four states, search value, filtered result, responsive hotspot alignment, back and restart."
 ensure
   driver.quit

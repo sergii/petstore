@@ -1,0 +1,19 @@
+<style>
+.viewport-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:12px 20px;background:#fff;border-bottom:1px solid #d9e2ec}
+.viewport-toolbar label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.viewport-toolbar select{max-width:100%;font:inherit;color:inherit;background:white;border:1px solid #cbd5e1;border-radius:7px;padding:8px}
+#viewport-size{font-size:12px;color:#526176;font-variant-numeric:tabular-nums}
+.stage{margin-inline:auto;width:100%}
+@media(max-width:600px){main{padding:12px}.viewport-toolbar,.body{padding:12px}.controls{gap:6px}button:not(.hotspot){min-height:44px;padding:8px 10px}.viewport-toolbar select{min-height:44px}}
+</style>
+<div class="viewport-toolbar">
+<label for="viewport-mode">Preview
+<select id="viewport-mode">
+<option value="auto">Auto</option>
+<option value="desktop">Desktop (1024 × 720)</option>
+<option value="tablet">Tablet (768 × 1024)</option>
+<option value="mobile">Mobile (390 × 844)</option>
+<option value="landscape">Mobile landscape (844 × 390)</option>
+</select></label>
+<output id="viewport-size" aria-live="polite"></output>
+</div>
