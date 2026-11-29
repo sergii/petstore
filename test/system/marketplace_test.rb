@@ -54,7 +54,7 @@ class MarketplaceSystemTest < ApplicationSystemTestCase
     end
     fill_in "Search", with: "carrier"
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
-      walkthrough.capture("Search the marketplace", description: "Click Search listings to filter the results.", target: find_button("Search listings"), selector: 'input[type="submit"][value="Search listings"]', accent: "teal")
+      walkthrough.capture("Search the marketplace", description: "Click Search listings to filter the results.", target: find_button("Search listings"), selector: 'input[type="submit"][value="Search listings"]', accent: "teal", action: "filter-listings")
     end
     click_on "Search listings"
     assert_text "Travel carrier"
