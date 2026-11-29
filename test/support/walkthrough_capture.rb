@@ -59,7 +59,7 @@ class WalkthroughCapture
   end
   private
 
-  def capture_dom(title, description, selector)
+  def capture_dom(title, description, selector, accent)
     snapshot = @page.evaluate_script(<<~JS)
       (() => {
         const selector = #{JSON.generate(selector)};
