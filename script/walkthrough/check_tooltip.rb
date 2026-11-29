@@ -17,6 +17,13 @@ def check_tooltip(driver, wait, index)
         getComputedStyle(document.querySelector(".stage")).getPropertyValue("--hotspot-color").trim() === expected;
     JS
   end
+rescue Selenium::WebDriver::Error::TimeoutError
+  diagnostic = driver.execute_script(<<~JS)
+    const rect = selector => {const e = document.querySelector(selector); return {hidden:e.hidden, rect:e.getBoundingClientRect().toJSON()};};
+    return {stage:rect(".stage"), hotspot:rect("#hotspot"), tooltip:rect("#hotspot-tooltip"), title:document.querySelector("#step-title").textContent, accent:getComputedStyle(document.querySelector(".stage")).getPropertyValue("--hotspot-color")};
+  JS
+  warn "Tooltip diagnostic at step #{index}: #{diagnostic.inspect}"
+  raise
 end
 
 def check_reduced_motion(driver)
