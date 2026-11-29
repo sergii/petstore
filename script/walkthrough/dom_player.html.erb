@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Store | Interactive walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#162237;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(22px,3vw,32px)}header p{margin:4px 0 18px;color:#526176}section{background:white;border:1px solid #d9e2ec;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #18304710}.stage{position:relative;line-height:0;background:#e5eaf1}.stage img{display:block;width:100%;height:auto}.hotspot{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}.hotspot:before{content:"";position:absolute;inset:0;border-radius:50%;background:#2563eb65;animation:pulse 1.5s infinite}.hotspot:after{content:"";width:17px;height:17px;border:3px solid white;border-radius:50%;background:#2563eb;z-index:1;box-shadow:0 1px 8px #0005}@keyframes pulse{0%,100%{transform:scale(.65);opacity:.9}70%{transform:scale(1.35);opacity:.15}}@media(prefers-reduced-motion:reduce){.hotspot:before{animation:none}}.hotspot[hidden]{display:none}.body{padding:16px 20px}.body h2{font-size:19px;margin:0}.body p{margin:4px 0 12px;color:#526176}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button:not(.hotspot){font:inherit;padding:8px 14px;background:white;border:1px solid #cbd5e1;border-radius:8px;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}#counter{margin-left:auto;font-variant-numeric:tabular-nums;color:#526176}progress{display:block;width:100%;height:6px;accent-color:#2563eb;margin-bottom:12px}footer{margin-top:12px;color:#526176;font-size:13px}
+</style>
+</head>
+<body><main>
+<header><h1 id="title">Interactive walkthrough</h1><p>Click the pulsing hotspot to explore the recorded scenario.</p></header>
+<section aria-label="Walkthrough player">
+<div class="stage"><iframe id="screen" title="Reconstructed application state" sandbox="allow-same-origin" style="display:block;width:100%;height:720px;border:0"></iframe><button class="hotspot" id="hotspot" type="button" aria-label="Next recorded step"></button><%= File.read(File.join(template_dir, "hotspot_tooltip.html")) %><%= File.read(File.join(template_dir, "action_overlay.html")) %></div>
+<div class="body">
+<div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
+<progress id="progress" aria-label="Walkthrough progress"></progress>
+<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
+</div></section><footer>Reconstructed DOM from a browserless test. Not captured pixels. Application scripts and network access are disabled.</footer>
+</main>
+<script type="application/json" id="manifest"><%= payload %></script>
+<script>
+"use strict";
+const manifest = JSON.parse(document.getElementById("manifest").textContent);
+const steps = manifest.steps;
+const byId = id => document.getElementById(id);
+let index = 0;
+<%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
+<%= File.read(File.join(template_dir, "action_animation.js")) %>
+<%= File.read(File.join(template_dir, "frame_transition.js")) %>
+let frameGeneration = 0, scrollAnimation = 0;
+function render(guided = false) {
+  cancelFrameTransition();
+  cancelAnimationFrame(scrollAnimation);
+  delete stage.dataset.scrolling;
+  const generation = ++frameGeneration;
+  cancelAction();
+  const step = steps[index], hotspot = byId("hotspot");
+  byId("title").textContent = manifest.title;
+  const frame = byId("screen");
+  hotspot.hidden = true;
+  frame.onload = () => {
+    if (generation !== frameGeneration) return;
+    showFrameTransition(frame, guided);
+    const doc = frame.contentDocument;
+    const target = doc.querySelector("[data-walkthrough-target]");
+    if (!target) return;
+    const view = frame.contentWindow;
+    const scroller = doc.scrollingElement;
+    const initialY = view.scrollY;
+    function targetY() {
+      const rect = target.getBoundingClientRect();
+      return Math.max(0, Math.min(scroller.scrollHeight - view.innerHeight, view.scrollY + rect.top + rect.height / 2 - view.innerHeight / 2));
+    }
+    const endY = targetY();
+    let scrolling = guided && !reducedMotion.matches && Math.abs(endY - initialY) > 2;
+    function position() {
+      if (generation !== frameGeneration) return;
+      if (scrolling) { hotspot.hidden = true; placeTooltip(); return; }
+      const r = target.getBoundingClientRect();
+      hotspot.style.left = (r.left + r.width / 2) + "px";
+      hotspot.style.top = (r.top + r.height / 2) + "px";
+      hotspot.hidden = r.left + r.width / 2 < 0 || r.left + r.width / 2 > view.innerWidth || r.top + r.height / 2 < 0 || r.top + r.height / 2 > view.innerHeight;
+      placeTooltip();
+    }
+    frame.contentWindow.addEventListener("scroll", position);
+    frame.contentWindow.addEventListener("resize", () => {
+      if (generation !== frameGeneration) return;
+      cancelAnimationFrame(scrollAnimation);
+      scrolling = false;
+      delete stage.dataset.scrolling;
+      view.scrollTo(0, targetY());
+      position();
+    });
+    if (scrolling) {
+      const started = performance.now();
+      stage.dataset.scrolling = "true";
+      const tick = now => {
+        if (generation !== frameGeneration) return;
+        const fraction = reducedMotion.matches ? 1 : Math.min(1, (now - started) / 350);
+        const eased = fraction * (2 - fraction);
+        view.scrollTo(0, initialY + (endY - initialY) * eased);
+        if (fraction < 1) scrollAnimation = requestAnimationFrame(tick);
+        else { scrolling = false; delete stage.dataset.scrolling; position(); }
+      };
+      scrollAnimation = requestAnimationFrame(tick);
+    } else {
+      view.scrollTo(0, endY);
+      position();
+    }
+  };
+  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><style>${manifest.css}</style></head><body inert>${step.markup}</body></html>`;
+  byId("step-title").textContent = step.title;
+  byId("description").textContent = step.description;
+  hotspot.setAttribute("aria-label", step.description);
+  updateTooltip(step);
+  byId("back").disabled = index === 0;
+  byId("next").disabled = index === steps.length - 1;
+  byId("progress").max = steps.length;
+  byId("progress").value = index + 1;
+  byId("counter").textContent = (index + 1) + " / " + steps.length;
+}
+function move(delta, guided = false) {
+  index = Math.max(0, Math.min(steps.length - 1, index + delta));
+  render(guided);
+}
+byId("hotspot").addEventListener("click", playAction);
+byId("next").addEventListener("click", () => move(1));
+byId("back").addEventListener("click", () => move(-1));
+byId("restart").addEventListener("click", () => {index = 0; render();});
+const fullscreen = byId("fullscreen");
+fullscreen.hidden = !document.fullscreenEnabled;
+fullscreen.addEventListener("click", async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+  catch { fullscreen.hidden = true; }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "ArrowRight") move(1);
+  if (event.key === "ArrowLeft") move(-1);
+});
+render();
+</script></body></html>

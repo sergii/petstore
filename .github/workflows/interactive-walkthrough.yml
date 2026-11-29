@@ -1,0 +1,88 @@
+name: Interactive walkthrough PoC
+on:
+  pull_request:
+    paths:
+      - 'test/system/marketplace_test.rb'
+      - 'test/support/walkthrough_capture.rb'
+      - 'script/walkthrough/**'
+      - '.github/workflows/interactive-walkthrough.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: walkthrough-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  walkthrough:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SYSTEM_TEST_DRIVER: selenium
+      CAPTURE_WALKTHROUGH: '1'
+      SE_TIMEOUT: '900'
+      SE_SKIP_DRIVER_IN_PATH: 'true'
+      SE_FORCE_BROWSER_DOWNLOAD: 'true'
+      SE_BROWSER_VERSION: '157.0.8103.78'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Execute and capture the existing search scenario
+        run: |
+          RAILS_ENV=test bin/rails db:prepare
+          bin/rails test test/system/marketplace_test.rb -n test_filter_listings
+          test -s tmp/walkthroughs/find-a-listing/walkthrough.json
+      - name: Build standalone player
+        run: ruby script/walkthrough/build.rb tmp/walkthroughs/find-a-listing
+      - name: Verify interactive player in Chromium
+        run: bundle exec ruby script/walkthrough/check_player.rb tmp/walkthroughs/find-a-listing/index.html
+      - uses: actions/upload-artifact@v6
+        with:
+          name: petstore-interactive-walkthrough
+          path: tmp/walkthroughs/find-a-listing/
+          if-no-files-found: error
+          retention-days: 14
+  dom-only:
+    name: DOM-only capture and separate viewer verification
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SYSTEM_TEST_DRIVER: domstride
+      CAPTURE_WALKTHROUGH: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: bundle exec domstride setup
+      - run: bundle exec domstride doctor --json
+      - name: Execute browserless scenario and capture logical DOM
+        run: |
+          RAILS_ENV=test bin/rails db:prepare
+          bin/rails test test/system/marketplace_test.rb -n test_filter_listings
+          test -s tmp/walkthroughs/find-a-listing-dom/walkthrough.json
+      - name: Build reconstructed player without Chromium
+        run: bundle exec ruby script/walkthrough/build_dom.rb tmp/walkthroughs/find-a-listing-dom
+      - uses: actions/upload-artifact@v6
+        with:
+          name: petstore-dom-only-walkthrough
+          path: tmp/walkthroughs/find-a-listing-dom/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify viewer separately in Chromium
+        env:
+          SE_TIMEOUT: '900'
+          SE_SKIP_DRIVER_IN_PATH: 'true'
+          SE_FORCE_BROWSER_DOWNLOAD: 'true'
+          SE_BROWSER_VERSION: '157.0.8103.78'
+        run: bundle exec ruby script/walkthrough/check_dom_player.rb tmp/walkthroughs/find-a-listing-dom/index.html

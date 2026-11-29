@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Store | Interactive walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#162237;font:16px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(22px,3vw,32px)}header p{margin:4px 0 18px;color:#526176}section{background:white;border:1px solid #d9e2ec;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #18304710}.stage{position:relative;line-height:0;background:#e5eaf1}.stage img{display:block;width:100%;height:auto}.hotspot{position:absolute;transform:translate(-50%,-50%);width:42px;height:42px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}.hotspot:before{content:"";position:absolute;inset:0;border-radius:50%;background:#2563eb65;animation:pulse 1.5s infinite}.hotspot:after{content:"";width:17px;height:17px;border:3px solid white;border-radius:50%;background:#2563eb;z-index:1;box-shadow:0 1px 8px #0005}@keyframes pulse{0%,100%{transform:scale(.65);opacity:.9}70%{transform:scale(1.35);opacity:.15}}@media(prefers-reduced-motion:reduce){.hotspot:before{animation:none}}.hotspot[hidden]{display:none}.body{padding:16px 20px}.body h2{font-size:19px;margin:0}.body p{margin:4px 0 12px;color:#526176}.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button:not(.hotspot){font:inherit;padding:8px 14px;background:white;border:1px solid #cbd5e1;border-radius:8px;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}#counter{margin-left:auto;font-variant-numeric:tabular-nums;color:#526176}progress{display:block;width:100%;height:6px;accent-color:#2563eb;margin-bottom:12px}footer{margin-top:12px;color:#526176;font-size:13px}
+</style>
+</head>
+<body><main>
+<header><h1 id="title">Interactive walkthrough</h1><p>Click the pulsing hotspot to explore the recorded scenario.</p></header>
+<section aria-label="Walkthrough player">
+<div class="stage"><img id="screen" alt=""><button class="hotspot" id="hotspot" type="button" aria-label="Next recorded step"></button><%= File.read(File.join(template_dir, "hotspot_tooltip.html")) %><%= File.read(File.join(template_dir, "action_overlay.html")) %></div>
+<div class="body">
+<div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
+<progress id="progress" aria-label="Walkthrough progress"></progress>
+<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
+</div></section><footer>Recorded system-test screenshots. No live application or user data connection.</footer>
+</main>
+<script type="application/json" id="manifest"><%= payload %></script>
+<script>
+"use strict";
+const manifest = JSON.parse(document.getElementById("manifest").textContent);
+const steps = manifest.steps;
+const byId = id => document.getElementById(id);
+let index = 0;
+<%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
+<%= File.read(File.join(template_dir, "action_animation.js")) %>
+<%= File.read(File.join(template_dir, "frame_transition.js")) %>
+let frameGeneration = 0;
+function render(guided = false) {
+  cancelFrameTransition();
+  const generation = ++frameGeneration;
+  cancelAction();
+  const step = steps[index], hotspot = byId("hotspot");
+  byId("title").textContent = manifest.title;
+  const screen = byId("screen");
+  const loaded = () => {
+    if (generation !== frameGeneration || screen.src !== step.src) return;
+    showFrameTransition(screen, guided);
+    placeTooltip();
+  };
+  screen.onload = loaded;
+  screen.src = step.src;
+  if (screen.complete && screen.naturalWidth > 0) {
+    screen.onload = null;
+    loaded();
+  }
+  byId("screen").alt = step.title;
+  byId("screen").width = step.viewport.width;
+  byId("screen").height = step.viewport.height;
+  byId("step-title").textContent = step.title;
+  byId("description").textContent = step.description;
+  hotspot.hidden = !step.hotspot;
+  if (step.hotspot) {
+    hotspot.style.left = (step.hotspot.x * 100) + "%";
+    hotspot.style.top = (step.hotspot.y * 100) + "%";
+    hotspot.setAttribute("aria-label", step.description);
+  }
+  updateTooltip(step);
+  byId("back").disabled = index === 0;
+  byId("next").disabled = index === steps.length - 1;
+  byId("progress").max = steps.length;
+  byId("progress").value = index + 1;
+  byId("counter").textContent = (index + 1) + " / " + steps.length;
+}
+function move(delta, guided = false) {
+  index = Math.max(0, Math.min(steps.length - 1, index + delta));
+  render(guided);
+}
+byId("hotspot").addEventListener("click", playAction);
+byId("next").addEventListener("click", () => move(1));
+byId("back").addEventListener("click", () => move(-1));
+byId("restart").addEventListener("click", () => {index = 0; render();});
+const fullscreen = byId("fullscreen");
+fullscreen.hidden = !document.fullscreenEnabled;
+fullscreen.addEventListener("click", async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+  catch { fullscreen.hidden = true; }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "ArrowRight") move(1);
+  if (event.key === "ArrowLeft") move(-1);
+});
+render();
+</script></body></html>

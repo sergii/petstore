@@ -1,0 +1,49 @@
+# Interactive walkthrough experiment
+
+The existing Selenium marketplace search test optionally captures real browser screenshots and target coordinates. The output is a click-through recording, not a live application. Normal test execution does not capture screenshots for this experiment.
+
+Run locally with the existing test dependencies and supported Chrome:
+
+```sh
+RAILS_ENV=test bin/rails db:prepare
+CAPTURE_WALKTHROUGH=1 SYSTEM_TEST_DRIVER=selenium bin/rails test test/system/marketplace_test.rb -n test_filter_listings
+ruby script/walkthrough/build.rb tmp/walkthroughs/find-a-listing
+bundle exec ruby script/walkthrough/check_player.rb tmp/walkthroughs/find-a-listing/index.html
+```
+
+Open the generated index.html in a browser, or download the interactive walkthrough CI artifact and extract it. The player is standalone and uses embedded PNGs, native buttons, and CSS. The manifest and raw screenshots remain available for other renderers.
+
+The experiment uses synthetic fixtures only. Do not enable this on real customer data. CI also checks hotspot navigation, back, next, restart, terminal state and alignment at two viewport widths in Chromium. This does not establish cross-browser compatibility or accessibility. Video and branching are out of scope.
+
+## DOM-only comparison
+
+Run the same four checkpoints using the repository's pinned browserless runner:
+
+```sh
+bundle exec domstride setup
+RAILS_ENV=test bin/rails db:prepare
+CAPTURE_WALKTHROUGH=1 SYSTEM_TEST_DRIVER=domstride bin/rails test test/system/marketplace_test.rb -n test_filter_listings
+bundle exec ruby script/walkthrough/build_dom.rb tmp/walkthroughs/find-a-listing-dom
+```
+
+The capture and build steps do not use Chromium. The result is a reconstructed DOM preview, not pixel evidence. It uses a restricted HTML allowlist, the trusted local stylesheet, a sandboxed inert iframe with no application scripts or network, and explicit target selectors. The search field value is preserved for this synthetic fixture. Do not generalize this capture to customer data. The raw intermediate manifest is sensitive and must never be published; the builder replaces it with the allowlisted version before artifact upload. The viewer computes target geometry on display. A separate Chromium smoke test checks content and hotspot positions at two widths; it is not part of capture and is not a pixel parity check.
+
+## W1: Contextual tooltips
+
+Both renderers share a tooltip overlay with title, description and instruction. It follows the hotspot, chooses a non-overlapping placement within the stage and is hidden when no valid placement exists or the walkthrough ends. The description remains available below the stage; the overlay does not intercept pointer events or duplicate screen-reader announcements. Optional checkpoint accent: blue (default), teal, purple or orange. The search submit step uses teal as a synthetic example. Reduced-motion preference disables the pulse. CI checks content, bounds, no hotspot overlap, colors and reduced motion in addition to existing navigation. Mobile and visual fidelity audits remain later work.
+
+Canonical research roadmap: https://github.com/sergii/specdrive/pull/52 (W/A/E).
+
+## W2: Derived action animation (first slice)
+
+Hotspot click animates a synthetic cursor and click ripple in either renderer. DOM mode additionally derives gradual search typing from the adjacent verified checkpoint: only an explicitly annotated synthetic search field, a matching field type and an observed prefix/next value are supported. This is presentation, not recorded input timing or a new test execution. No app event is dispatched and the next checkpoint replaces the preview. Screenshot mode does not fabricate intermediate pixel states. Next skips the animation; back/restart cancel it and restore the snapshot. Reduced motion bypasses the sequence. Tests sample the intermediate field values, cursor/ripple visibility, restart, skip and reduced motion. General field capture, recorded cursor trajectories, and arbitrary application controls remain open. No production code or dependencies added.
+
+Guided forward navigation in DOM mode now smoothly scrolls the newly loaded inert snapshot toward the next target (350 ms, only if movement is needed). The hotspot and tooltip remain hidden during motion. Back, restart and immediate Next cancel the frame animation, and reduced motion skips it. Screenshot mode does not synthesize uncaptured pixels. A constrained-height Chromium viewer check samples intermediate scroll positions; visual fidelity and wider viewport coverage remain separate roadmap gates.
+
+### Responsive tooltip regression
+
+CI #24 and #28: screenshot renderer passed, DOM capture/build passed, DOM viewer failed the tooltip assertion after resize. #28 diagnostic showed a visible hotspot with a hidden tooltip at step 2. A local isolated Chromium reproduction of shrink-to-fit positioning with a stale offset measured 38 x 1173 px before and 270 x 76 px after resetting the offset and assigning an explicit responsive width. Both renderers now measure independently of prior position, and the browser contract tests force a stale offset beyond the current stage. The reproduction is not a full application verification; the final CI is required before W1/W2 acceptance.
+
+## W3: Smooth transitions (first slice)
+
+CI #32 (596f3a2363a799e3e2843831cacf69e7d8bcbdb3) passed both renderer jobs, including W1 stale-position regression and W2 action/DOM scroll contracts. W3 adds a shared 240 ms incoming-frame opacity transition after a guided hotspot action, starting only when the new image or inert DOM document is loaded. It does not interpolate application state, change geometry, or claim recorded timing. Next/back/restart remain immediate and cancel previous transitions; reduced motion disables them. Browser checks sample intermediate opacity and check cancellation/final state. DOM diff/morph and target-aware zoom/pan remain open. No new dependencies.
