@@ -45,7 +45,7 @@ jobs:
           retention-days: 14
   dom-only:
     name: DOM-only capture and separate viewer verification
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     env:
       SYSTEM_TEST_DRIVER: domstride
@@ -70,6 +70,12 @@ jobs:
           test -s tmp/walkthroughs/find-a-listing-dom/walkthrough.json
       - name: Build reconstructed player without Chromium
         run: bundle exec ruby script/walkthrough/build_dom.rb tmp/walkthroughs/find-a-listing-dom
+      - uses: actions/upload-artifact@v6
+        with:
+          name: petstore-dom-only-walkthrough
+          path: tmp/walkthroughs/find-a-listing-dom/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify viewer separately in Chromium
         env:
           SE_TIMEOUT: '900'
@@ -77,9 +83,3 @@ jobs:
           SE_FORCE_BROWSER_DOWNLOAD: 'true'
           SE_BROWSER_VERSION: '157.0.8103.78'
         run: bundle exec ruby script/walkthrough/check_dom_player.rb tmp/walkthroughs/find-a-listing-dom/index.html
-      - uses: actions/upload-artifact@v6
-        with:
-          name: petstore-dom-only-walkthrough
-          path: tmp/walkthroughs/find-a-listing-dom/
-          if-no-files-found: error
-          retention-days: 14
