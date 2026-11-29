@@ -1,4 +1,5 @@
 require "selenium-webdriver"
+require_relative "check_tooltip"
 
 path = File.expand_path(ARGV.fetch(0))
 raise "Player missing" unless File.file?(path)
@@ -26,13 +27,16 @@ begin
                       Math.abs(h.top + h.height / 2 - s.top - step.hotspot.y * s.height));
     JS
     raise "Hotspot alignment error: #{delta}px" unless delta < 2
+    check_tooltip(driver, wait, 0)
   end
 
   3.times do |index|
+    check_tooltip(driver, wait, index)
     element.call("hotspot").click
     wait.until { element.call("counter").text == "#{index + 2} / 4" }
     wait.until { driver.execute_script("return document.querySelector('#screen').complete && document.querySelector('#screen').naturalWidth > 0") }
   end
+  check_tooltip(driver, wait, 3)
   raise "Terminal hotspot must be hidden" if element.call("hotspot").displayed?
   raise "Next should be disabled" if element.call("next").enabled?
   element.call("back").click
@@ -41,6 +45,8 @@ begin
   raise "Restart failed" unless element.call("counter").text == "1 / 4"
   element.call("next").click
   raise "Next failed" unless element.call("counter").text == "2 / 4"
+  check_tooltip(driver, wait, 1)
+  check_reduced_motion(driver)
   puts "Player checks passed: four frames, hotspot navigation, responsive alignment, terminal state, back, restart, next."
 ensure
   driver.quit
