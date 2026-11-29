@@ -26,7 +26,7 @@ function resetPan() {
   placeTooltip();
 }
 function followAnchor(x, y, animate = true) {
-  if (!panEnabled || hotspotElement.hidden) return;
+  if (!panEnabled || hotspotElement.hidden || stage.dataset.fitted === "true") return;
   const w = focusScreen.offsetWidth, h = focusScreen.offsetHeight;
   if (!w || !h || x < 0 || x > w || y < 0 || y > h) return;
   if (panAnchor && Math.abs(panAnchor.x-x)<.1 && Math.abs(panAnchor.y-y)<.1 && panAnchor.w===w && panAnchor.h===h) {
