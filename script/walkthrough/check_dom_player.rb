@@ -2,6 +2,7 @@ require "selenium-webdriver"
 require_relative "check_tooltip"
 require_relative "check_action_animation"
 require_relative "check_frame_transition"
+require_relative "check_smart_focus"
 require_relative "check_dom_morph"
 
 path = File.expand_path(ARGV.fetch(0))
@@ -60,6 +61,7 @@ begin
   check_action_animation(driver, wait, dom: true)
   check_frame_transition(driver, wait)
   check_dom_morph(driver, wait)
+  check_smart_focus(driver, wait, dom: true)
   driver.manage.window.resize_to(720, 900)
 
   # Force a small preview height to make the next verified target require scrolling.
