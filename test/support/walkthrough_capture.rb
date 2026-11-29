@@ -18,10 +18,10 @@ class WalkthroughCapture
     end
   end
 
-  def capture(title, description:, target: nil, selector: nil, accent: "blue")
+  def capture(title, description:, target: nil, selector: nil, accent: "blue", action: nil)
     return unless @enabled
 
-    return capture_dom(title, description, selector, accent) if @dom
+    return capture_dom(title, description, selector, accent, action) if @dom
 
     if target
       @page.execute_script("arguments[0].scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'})", target.native)
@@ -41,7 +41,7 @@ class WalkthroughCapture
     id = format("%02d", @steps.size + 1)
     image = "#{id}.png"
     @page.driver.browser.save_screenshot(@directory.join(image).to_s)
-    @steps << {id: id, title: title, description: description, accent: accent, image: image,
+    @steps << {id: id, title: title, description: description, accent: accent, action: action, image: image,
                viewport: geometry.fetch("viewport"), hotspot: geometry["hotspot"]}
   end
 
@@ -59,7 +59,7 @@ class WalkthroughCapture
   end
   private
 
-  def capture_dom(title, description, selector, accent)
+  def capture_dom(title, description, selector, accent, action)
     snapshot = @page.evaluate_script(<<~JS)
       (() => {
         const selector = #{JSON.generate(selector)};
@@ -76,7 +76,7 @@ class WalkthroughCapture
     JS
     raise "Unexpected snapshot" unless snapshot.is_a?(String) && snapshot.bytesize <= 256 * 1024
     id = format("%02d", @steps.size + 1)
-    @steps << {id: id, title: title, description: description, accent: accent,
+    @steps << {id: id, title: title, description: description, accent: accent, action: action,
                dom: snapshot, target: !selector.nil?}
   end
 end
