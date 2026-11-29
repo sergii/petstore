@@ -2,6 +2,7 @@ require "selenium-webdriver"
 require_relative "check_tooltip"
 require_relative "check_action_animation"
 require_relative "check_frame_transition"
+require_relative "check_dom_morph"
 
 path = File.expand_path(ARGV.fetch(0))
 options = Selenium::WebDriver::Chrome::Options.new
@@ -58,6 +59,8 @@ begin
   check_reduced_motion(driver)
   check_action_animation(driver, wait, dom: true)
   check_frame_transition(driver, wait)
+  check_dom_morph(driver, wait)
+  driver.manage.window.resize_to(720, 900)
 
   # Force a small preview height to make the next verified target require scrolling.
   driver.execute_cdp("Emulation.setEmulatedMedia", features: [{name: "prefers-reduced-motion", value: "no-preference"}])
