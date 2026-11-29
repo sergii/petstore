@@ -45,7 +45,7 @@ begin
         JS
       end
     end
-    check_tooltip(driver, wait, index)
+    check_tooltip_stale_position(driver, wait, index)
     element.call("hotspot").click
   end
   raise "Terminal hotspot visible" if element.call("hotspot").displayed?
