@@ -14,3 +14,16 @@ bundle exec ruby script/walkthrough/check_player.rb tmp/walkthroughs/find-a-list
 Open the generated index.html in a browser, or download the interactive walkthrough CI artifact and extract it. The player is standalone and uses embedded PNGs, native buttons, and CSS. The manifest and raw screenshots remain available for other renderers.
 
 The experiment uses synthetic fixtures only. Do not enable this on real customer data. CI also checks hotspot navigation, back, next, restart, terminal state and alignment at two viewport widths in Chromium. This does not establish cross-browser compatibility or accessibility. Video and branching are out of scope.
+
+## DOM-only comparison
+
+Run the same four checkpoints using the repository's pinned browserless runner:
+
+```sh
+bundle exec domstride setup
+RAILS_ENV=test bin/rails db:prepare
+CAPTURE_WALKTHROUGH=1 SYSTEM_TEST_DRIVER=domstride bin/rails test test/system/marketplace_test.rb -n test_filter_listings
+bundle exec ruby script/walkthrough/build_dom.rb tmp/walkthroughs/find-a-listing-dom
+```
+
+The capture and build steps do not use Chromium. The result is a reconstructed DOM preview, not pixel evidence. It uses a restricted HTML allowlist, the trusted local stylesheet, a sandboxed inert iframe with no application scripts or network, and explicit target selectors. The search field value is preserved for this synthetic fixture. Do not generalize this capture to customer data. The raw intermediate manifest is sensitive and must never be published; the builder replaces it with the allowlisted version before artifact upload. The viewer computes target geometry on display. A separate Chromium smoke test checks content and hotspot positions at two widths; it is not part of capture and is not a pixel parity check.
