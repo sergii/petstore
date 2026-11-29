@@ -1,5 +1,6 @@
 require "selenium-webdriver"
 require_relative "check_tooltip"
+require_relative "check_action_animation"
 
 path = File.expand_path(ARGV.fetch(0))
 raise "Player missing" unless File.file?(path)
@@ -47,6 +48,7 @@ begin
   raise "Next failed" unless element.call("counter").text == "2 / 4"
   check_tooltip(driver, wait, 1)
   check_reduced_motion(driver)
+  check_action_animation(driver, wait, dom: false)
   puts "Player checks passed: four frames, hotspot navigation, responsive alignment, terminal state, back, restart, next."
 ensure
   driver.quit
