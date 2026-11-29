@@ -5,6 +5,7 @@ require_relative "check_frame_transition"
 require_relative "check_smart_focus"
 require_relative "check_smart_pan"
 require_relative "check_transition_policy"
+require_relative "check_adaptive_viewport"
 
 path = File.expand_path(ARGV.fetch(0))
 raise "Player missing" unless File.file?(path)
@@ -57,6 +58,7 @@ begin
   check_frame_transition(driver, wait)
   check_smart_focus(driver, wait, dom: false)
   check_smart_pan(driver, wait, dom: false)
+  check_adaptive_viewport(driver, wait, dom: false)
   puts "Player checks passed: four frames, hotspot navigation, responsive alignment, terminal state, back, restart, next."
 ensure
   driver.quit
