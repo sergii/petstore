@@ -1,0 +1,7 @@
+<style>
+.guide-cursor{position:absolute;z-index:5;width:26px;height:31px;pointer-events:none;filter:drop-shadow(0 2px 2px #0005);transform:translate(-3px,-3px)}
+.guide-cursor[hidden],.guide-ripple[hidden]{display:none}
+.guide-ripple{position:absolute;z-index:4;width:38px;height:38px;border:3px solid var(--hotspot-color);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+</style>
+<svg id="guide-cursor" class="guide-cursor" viewBox="0 0 26 31" aria-hidden="true" hidden><path d="M3 2L3 25L9 19L14 29L19 26L14 16L23 16Z" fill="white" stroke="#172337" stroke-width="1.5"/></svg>
+<div id="guide-ripple" class="guide-ripple" aria-hidden="true" hidden></div>
