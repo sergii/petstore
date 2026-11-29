@@ -23,7 +23,10 @@ manifest.fetch("steps").each do |step|
       next
     end
     # Preserve only the explicit synthetic listing identity needed for the reflow experiment.
-    listing_key = node["id"] if node.name == "article" && node["class"].to_s.split.include?("listing-card") && node["id"].to_s.match?(/\Alisting_\d{1,20}\z/)
+    listing_key = nil
+    if node.name == "article" && node["class"].to_s.split.include?("listing-card") && node["id"].to_s.match?(/\Alisting_\d{1,20}\z/)
+      listing_key = node["id"]
+    end
     node.attribute_nodes.each do |attr|
       next if attributes.include?(attr.name)
       next if node.name == "input" && attr.name == "value" && %w[search submit].include?(node["type"])
