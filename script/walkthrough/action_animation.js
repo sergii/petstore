@@ -65,7 +65,7 @@ async function playAction() {
       if (!valid()) return;
       await pauseAction(120);
     }
-    if (valid()) move(1);
+    if (valid()) move(1, true);
   } finally {
     if (valid()) cancelAction();
   }
