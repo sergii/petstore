@@ -32,3 +32,14 @@ def check_reduced_motion(driver)
 ensure
   driver.execute_cdp("Emulation.setEmulatedMedia", features: [])
 end
+
+# A previous wide viewport can leave the floating box beyond the current stage.
+def check_tooltip_stale_position(driver, wait, index)
+  driver.execute_script(<<~JS)
+    const box = document.querySelector("#hotspot-tooltip");
+    box.style.left = (document.querySelector(".stage").clientWidth + 100) + "px";
+    box.hidden = true;
+    placeTooltip();
+  JS
+  check_tooltip(driver, wait, index)
+end
