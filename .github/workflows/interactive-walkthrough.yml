@@ -35,6 +35,8 @@ jobs:
           test -s tmp/walkthroughs/find-a-listing/walkthrough.json
       - name: Build standalone player
         run: ruby script/walkthrough/build.rb tmp/walkthroughs/find-a-listing
+      - name: Verify interactive player in Chromium
+        run: bundle exec ruby script/walkthrough/check_player.rb tmp/walkthroughs/find-a-listing/index.html
       - uses: actions/upload-artifact@v6
         with:
           name: petstore-interactive-walkthrough
