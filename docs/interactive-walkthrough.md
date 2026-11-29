@@ -43,3 +43,7 @@ Guided forward navigation in DOM mode now smoothly scrolls the newly loaded iner
 ### Responsive tooltip regression
 
 CI #24 and #28: screenshot renderer passed, DOM capture/build passed, DOM viewer failed the tooltip assertion after resize. #28 diagnostic showed a visible hotspot with a hidden tooltip at step 2. A local isolated Chromium reproduction of shrink-to-fit positioning with a stale offset measured 38 x 1173 px before and 270 x 76 px after resetting the offset and assigning an explicit responsive width. Both renderers now measure independently of prior position, and the browser contract tests force a stale offset beyond the current stage. The reproduction is not a full application verification; the final CI is required before W1/W2 acceptance.
+
+## W3: Smooth transitions (first slice)
+
+CI #32 (596f3a2363a799e3e2843831cacf69e7d8bcbdb3) passed both renderer jobs, including W1 stale-position regression and W2 action/DOM scroll contracts. W3 adds a shared 240 ms incoming-frame opacity transition after a guided hotspot action, starting only when the new image or inert DOM document is loaded. It does not interpolate application state, change geometry, or claim recorded timing. Next/back/restart remain immediate and cancel previous transitions; reduced motion disables them. Browser checks sample intermediate opacity and check cancellation/final state. DOM diff/morph and target-aware zoom/pan remain open. No new dependencies.
