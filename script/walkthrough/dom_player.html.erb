@@ -11,6 +11,7 @@
 <body><main>
 <header><h1 id="title">Interactive walkthrough</h1><p>Click the pulsing hotspot to explore the recorded scenario.</p></header>
 <section aria-label="Walkthrough player">
+<%= File.read(File.join(template_dir, "viewport_toolbar.html")) %>
 <div class="stage"><iframe id="screen" title="Reconstructed application state" sandbox="allow-same-origin" style="display:block;width:100%;height:720px;border:0"></iframe><button class="hotspot" id="hotspot" type="button" aria-label="Next recorded step"></button><%= File.read(File.join(template_dir, "hotspot_tooltip.html")) %><%= File.read(File.join(template_dir, "action_overlay.html")) %></div>
 <div class="body">
 <div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
@@ -135,5 +136,6 @@ document.addEventListener("keydown", event => {
   if (event.key === "ArrowRight") move(1);
   if (event.key === "ArrowLeft") move(-1);
 });
+<%= File.read(File.join(template_dir, "adaptive_viewport.js")) %>
 render();
 </script></body></html>
