@@ -1,4 +1,5 @@
 require "selenium-webdriver"
+require_relative "check_tooltip"
 
 path = File.expand_path(ARGV.fetch(0))
 options = Selenium::WebDriver::Chrome::Options.new
@@ -28,6 +29,7 @@ begin
     if index == 2
       raise "Filtered result incorrect" unless driver.execute_script("return document.querySelector('#screen').contentDocument.body.textContent.includes('Travel carrier') && !document.querySelector('#screen').contentDocument.body.textContent.includes('Cat bed')")
     end
+    check_tooltip(driver, wait, index)
     next if index == 3
     [1000, 720].each do |width|
       driver.manage.window.resize_to(width, 900)
@@ -42,6 +44,7 @@ begin
         JS
       end
     end
+    check_tooltip(driver, wait, index)
     element.call("hotspot").click
   end
   raise "Terminal hotspot visible" if element.call("hotspot").displayed?
@@ -49,6 +52,8 @@ begin
   wait.until { element.call("counter").text == "3 / 4" && element.call("hotspot").displayed? }
   element.call("restart").click
   wait.until { element.call("counter").text == "1 / 4" && element.call("hotspot").displayed? }
+  check_tooltip(driver, wait, 0)
+  check_reduced_motion(driver)
   puts "DOM reconstruction player verified: four states, search value, filtered result, responsive hotspot alignment, back and restart."
 ensure
   driver.quit
