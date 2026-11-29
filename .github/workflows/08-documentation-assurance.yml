@@ -1,0 +1,63 @@
+name: "08 Documentation Assurance"
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-links:
+    name: "Internal links and source diff (partial)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Internal links and source diff (partial)
+        run: |
+          mkdir -p tmp/assurance
+          python3 script/assurance/docs.py
+          if [[ -n "${BASE_SHA:-}" ]]; then
+            git diff "$BASE_SHA" HEAD -- README.md docs features > tmp/assurance/documentation.diff
+          else
+            echo "No PR base; source diff unavailable." > tmp/assurance/documentation.diff
+          fi
+          echo 'Scope: relative links and source diff only.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 08-source-links
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  rendered-preview:
+    name: "Rendered documentation preview"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Rendered documentation preview
+        run: |
+          mkdir -p tmp/assurance
+          python3 -m pip install --disable-pip-version-check --target tmp/assurance-tools markdown-it-py==3.0.0 mdurl==0.1.2
+          PYTHONPATH="$PWD/tmp/assurance-tools" python3 script/assurance/docs_preview.py
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 08-rendered-preview
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14

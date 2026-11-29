@@ -1,0 +1,17 @@
+name: "07 Operational Assurance"
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  production-target:
+    name: "Production target (N/A - no deployed environment)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    if: ${{ false }}
+    steps:
+      - run: echo 'Not applicable; no deployed environment.'

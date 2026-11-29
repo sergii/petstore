@@ -7,7 +7,8 @@ class PasswordsController < ApplicationController
   end
 
   def create
-    if user = User.find_by(email_address: params[:email_address])
+    user = User.find_by(email_address: params[:email_address])
+    if user
       PasswordsMailer.reset(user).deliver_later
     end
     redirect_to new_session_path, notice: "If that account exists, a reset link has been sent."

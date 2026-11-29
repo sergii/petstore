@@ -3,11 +3,14 @@ class ListingsController < ApplicationController
   before_action :set_owned_listing, only: %i[edit update destroy]
 
   def index
+    category = params[:category]
+    search = params[:q].to_s.strip
+
     @listings = Listing.recent
-    @listings = @listings.where(category: params[:category]) if Listing::CATEGORIES.include?(params[:category])
-    if params[:q].present?
-      query = "%#{Listing.sanitize_sql_like(params[:q].to_s.strip)}%"
-      @listings = @listings.where("title LIKE :query OR description LIKE :query", query: query)
+    @listings = @listings.where(category: category) if Listing::CATEGORIES.include?(category)
+    unless search.empty?
+      query = "%#{Listing.sanitize_sql_like(search, "!")}%"
+      @listings = @listings.where("title LIKE :query ESCAPE '!' OR description LIKE :query ESCAPE '!'", query: query)
     end
   end
 

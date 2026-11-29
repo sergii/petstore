@@ -1,0 +1,307 @@
+name: "04 Software Verification"
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bv-browser:
+    name: "BV / Browser acceptance (Selenium)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SE_TIMEOUT: '900'
+      SE_SKIP_DRIVER_IN_PATH: 'true'
+      SE_FORCE_BROWSER_DOWNLOAD: 'true'
+      SE_BROWSER_VERSION: '157.0.8103.78'
+      CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: BV - Browser acceptance
+        shell: bash
+        run: |
+          mkdir -p tmp/assurance
+          RAILS_ENV=test bin/rails db:prepare
+          SYSTEM_TEST_DRIVER=selenium bin/rails test:system 2>&1 | tee tmp/assurance/selenium.log
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py selenium
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-bv-browser
+          path: |
+            tmp/assurance/
+            tmp/screenshots/
+            tmp/chrome.log
+          if-no-files-found: warn
+          retention-days: 14
+  bv-gherkin:
+    name: "BV / Executable Gherkin"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: BV - Executable Gherkin
+        run: |
+          mkdir -p tmp/assurance
+          bash script/assurance/gherkin.sh
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py gherkin
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-bv-gherkin
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  iv-minitest:
+    name: "IV / Minitest full non-system suite"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: IV - Minitest
+        shell: bash
+        run: |
+          mkdir -p tmp/assurance
+          RAILS_ENV=test bin/rails db:prepare
+          bin/rails test 2>&1 | tee tmp/assurance/minitest.log
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py minitest
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-iv-minitest
+          path: tmp/assurance/minitest.log
+          if-no-files-found: warn
+          retention-days: 14
+  iv-rspec:
+    name: "IV / RSpec"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: IV - RSpec
+        run: |
+          mkdir -p tmp/assurance
+          RAILS_ENV=test bin/rails db:prepare
+          bundle exec rspec --format documentation --format json --out tmp/assurance/rspec.json
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py rspec
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-iv-rspec
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  pv-properties:
+    name: "PV / Price properties"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: PV - Price properties
+        shell: bash
+        run: |
+          mkdir -p tmp/assurance
+          RAILS_ENV=test bin/rails db:prepare
+          bin/rails test test/properties/listing_price_test.rb 2>&1 | tee tmp/assurance/properties.log
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py properties
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-pv-properties
+          path: tmp/assurance/properties.log
+          if-no-files-found: warn
+          retention-days: 14
+  qv-accessibility:
+    name: "QV / Accessibility (axe-core)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      SE_TIMEOUT: '900'
+      SE_SKIP_DRIVER_IN_PATH: 'true'
+      SE_FORCE_BROWSER_DOWNLOAD: 'true'
+      SE_BROWSER_VERSION: '157.0.8103.78'
+      CHROME_LOG_FILE: ${{ github.workspace }}/tmp/chrome.log
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: QV - Accessibility (axe-core)
+        run: |
+          mkdir -p tmp/assurance
+          npm install --prefix tmp/assurance-tools --no-save --package-lock=false --ignore-scripts axe-core@4.14.1
+          export AXE_SOURCE="$PWD/tmp/assurance-tools/node_modules/axe-core/axe.min.js"
+          export SYSTEM_TEST_DRIVER=selenium
+          RAILS_ENV=test bin/rails db:prepare
+          RAILS_ENV=test bundle exec ruby -Itest script/assurance/accessibility_test.rb
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py accessibility
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-qv-accessibility
+          path: |
+            tmp/assurance/
+            tmp/screenshots/
+            tmp/chrome.log
+          if-no-files-found: warn
+          retention-days: 14
+  vv-coverage:
+    name: "VV / SimpleCov coverage"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: VV - SimpleCov coverage
+        run: |
+          mkdir -p tmp/assurance
+          bash script/assurance/verification_tools.sh coverage
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py coverage
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-vv-coverage
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  vv-mutant:
+    name: "VV / Mutation testing (Mutant)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: VV - Mutation testing (Mutant)
+        run: |
+          mkdir -p tmp/assurance
+          bash script/assurance/verification_tools.sh mutation
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py mutation
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-vv-mutant
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  bv-domstride:
+    name: "BV / Browser acceptance (Domstride)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: bundle check
+      - run: bundle exec domstride setup
+      - run: bundle exec domstride doctor --json
+      - run: bin/rails db:prepare
+        env:
+          RAILS_ENV: test
+      - name: Run Domstride system tests
+        shell: bash
+        run: |
+          mkdir -p tmp/assurance
+          bin/rails test:system 2>&1 | tee tmp/assurance/domstride.log
+        env:
+          SYSTEM_TEST_DRIVER: domstride
+          DOMSTRIDE_FAILURE_DIR: tmp/domstride-failures
+          DOMSTRIDE_RECORD_DIR: tmp/domstride-recordings
+      - name: Publish native test summary
+        if: always()
+        run: python3 script/assurance/test_summary.py domstride
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 04-bv-domstride
+          path: |
+            tmp/assurance/domstride.log
+            tmp/domstride-failures
+            tmp/domstride-recordings
+          if-no-files-found: ignore
+          retention-days: 14

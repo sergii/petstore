@@ -1,0 +1,110 @@
+name: "03 Code Assurance"
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  syntax:
+    name: "Ruby and shell syntax"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: false
+      - name: Ruby and shell syntax
+        run: |
+          mkdir -p tmp/assurance
+          git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
+          for script in script/assurance/*.sh; do bash -n "$script"; done
+          python3 script/assurance/test_github_reporting.py
+  rubocop:
+    name: "RuboCop lint"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: RuboCop lint
+        run: |
+          mkdir -p tmp/assurance
+          gem install rubocop --version 1.93.0 --no-document
+          rc=0
+          rubocop _1.93.0_ --lint --format json --out tmp/assurance/rubocop.json app config test spec script || rc=$?
+          python3 script/assurance/finding_summary.py rubocop
+          exit "$rc"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 03-rubocop
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  brakeman:
+    name: "Brakeman SAST"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Brakeman SAST
+        run: |
+          mkdir -p tmp/assurance
+          gem install brakeman --version 8.1.1 --no-document
+          rc=0
+          brakeman _8.1.1_ -q --no-pager -f json -o tmp/assurance/brakeman.json || rc=$?
+          python3 script/assurance/finding_summary.py brakeman
+          exit "$rc"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 03-brakeman
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14
+  gitleaks:
+    name: "Gitleaks secrets"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Gitleaks secrets
+        run: |
+          mkdir -p tmp/assurance
+          bash script/assurance/secrets.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: 03-gitleaks
+          path: |
+            tmp/assurance/
+          if-no-files-found: warn
+          retention-days: 14

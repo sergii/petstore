@@ -1,0 +1,46 @@
+name: "05 Supply Chain Assurance"
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  locked-dependencies:
+    name: "Locked dependencies (partial)"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Locked dependencies (partial)
+        run: |
+          mkdir -p tmp/assurance
+          BUNDLE_FROZEN=true bundle check
+          echo 'Scope: dependency availability only; SBOM, signing and reproducibility are not configured.' >> "$GITHUB_STEP_SUMMARY"
+  bundler-audit:
+    name: "Bundler Audit"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0.10'
+          bundler-cache: true
+      - name: Bundler Audit
+        run: |
+          mkdir -p tmp/assurance
+          gem install bundler-audit --version 0.9.3 --no-document
+          bundle-audit _0.9.3_ check --update
