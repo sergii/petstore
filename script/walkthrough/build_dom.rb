@@ -36,6 +36,7 @@ end
 # Publish the allowlisted representation only, never the raw snapshot.
 File.write(path, JSON.pretty_generate(manifest))
 payload = JSON.generate(manifest.merge("css" => css)).gsub(/[<>&]/) { |char| format('\\u%04x', char.ord) }
-template = File.read(File.join(__dir__, "dom_player.html.erb"))
+template_dir = File.expand_path(__dir__)
+template = File.read(File.join(template_dir, "dom_player.html.erb"))
 File.write(File.join(directory, "index.html"), ERB.new(template).result(binding))
 puts "Built #{manifest.fetch('steps').size} reconstructed DOM frames (no captured pixels)"
