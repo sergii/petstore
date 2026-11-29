@@ -7,11 +7,12 @@ function focusAvailable() {
     (focusScreen.tagName !== "IMG" || (focusScreen.complete && focusScreen.naturalWidth > 0));
 }
 function syncFocusButton() {
-  focusButton.disabled = !focusAvailable() || (focusScale === 1 && !focusGeometry());
+  focusButton.disabled = !!stage.dataset.followTarget || !focusAvailable() || (focusScale === 1 && !focusGeometry());
   focusButton.textContent = focusScale > 1 ? "Full frame" : "Focus target";
   focusButton.setAttribute("aria-pressed", String(focusScale > 1));
 }
 function resetFocus() {
+  if (focusScale === 1 && !focusAnimation) { syncFocusButton(); return; }
   if (focusAnimation) focusAnimation.cancel();
   focusAnimation = null;
   focusScale = 1;
