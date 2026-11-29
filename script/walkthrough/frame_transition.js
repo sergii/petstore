@@ -7,8 +7,8 @@ function cancelFrameTransition() {
 }
 function showFrameTransition(screen, guided) {
   cancelFrameTransition();
-  if (!guided || reducedMotion.matches || typeof screen.animate !== "function") return;
-  const animation = screen.animate([{opacity:.55},{opacity:1}], {duration:240,easing:"ease-out"});
+  if (currentPolicy(steps[index-1]?.action, guided).frame === "none" || typeof screen.animate !== "function") return;
+  const animation = screen.animate([{opacity:.55},{opacity:1}], {duration:motionDurations.fade,easing:"ease-out"});
   frameTransition = animation;
   stage.dataset.transitioning = "true";
   const finish = () => {
