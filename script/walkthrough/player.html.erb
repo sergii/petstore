@@ -27,11 +27,26 @@ const byId = id => document.getElementById(id);
 let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
-function render() {
+<%= File.read(File.join(template_dir, "frame_transition.js")) %>
+let frameGeneration = 0;
+function render(guided = false) {
+  cancelFrameTransition();
+  const generation = ++frameGeneration;
   cancelAction();
   const step = steps[index], hotspot = byId("hotspot");
   byId("title").textContent = manifest.title;
-  byId("screen").src = step.src;
+  const screen = byId("screen");
+  const loaded = () => {
+    if (generation !== frameGeneration || screen.src !== step.src) return;
+    showFrameTransition(screen, guided);
+    placeTooltip();
+  };
+  screen.onload = loaded;
+  screen.src = step.src;
+  if (screen.complete && screen.naturalWidth > 0) {
+    screen.onload = null;
+    loaded();
+  }
   byId("screen").alt = step.title;
   byId("screen").width = step.viewport.width;
   byId("screen").height = step.viewport.height;
@@ -50,9 +65,9 @@ function render() {
   byId("progress").value = index + 1;
   byId("counter").textContent = (index + 1) + " / " + steps.length;
 }
-function move(delta) {
+function move(delta, guided = false) {
   index = Math.max(0, Math.min(steps.length - 1, index + delta));
-  render();
+  render(guided);
 }
 byId("hotspot").addEventListener("click", playAction);
 byId("next").addEventListener("click", () => move(1));
@@ -68,6 +83,5 @@ document.addEventListener("keydown", event => {
   if (event.key === "ArrowRight") move(1);
   if (event.key === "ArrowLeft") move(-1);
 });
-byId("screen").addEventListener("load", placeTooltip);
 render();
 </script></body></html>
