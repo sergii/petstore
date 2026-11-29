@@ -1,0 +1,12 @@
+<style>
+.stage{overflow:hidden;--hotspot-color:#2563eb}
+.hotspot{z-index:3}
+.hotspot:before{background:var(--hotspot-color);opacity:.3}
+.hotspot:after{background:var(--hotspot-color)}
+.hotspot-tooltip{position:absolute;z-index:2;max-width:min(270px,calc(100% - 20px));padding:10px 13px;border-radius:10px;background:#172337;color:#fff;box-shadow:0 5px 18px #15223640;line-height:1.4;font-size:14px;pointer-events:none;overflow-wrap:anywhere}
+.hotspot-tooltip[hidden]{display:none}
+.hotspot-tooltip strong{display:block;font-size:13px;margin-bottom:3px}
+.hotspot-tooltip span{display:block;color:#e5edf6;font-size:12px}
+.hotspot-tooltip small{display:block;color:#b9c8db;font-size:11px;margin-top:5px}
+</style>
+<div class="hotspot-tooltip" id="hotspot-tooltip" aria-hidden="true" hidden><strong id="tooltip-title"></strong><span id="tooltip-description"></span><small>Click the highlighted point to continue</small></div>
