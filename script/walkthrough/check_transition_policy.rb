@@ -15,7 +15,7 @@ def check_transition_policy(driver)
       const expected = {
         cursor:moving && hasTarget,
         ripple:moving && hasTarget,
-        typing:moving && renderer==="dom" && action==="fill-search",
+        typing:moving && hasTarget && renderer==="dom" && action==="fill-search",
         frame:!moving ? "none" : renderer==="dom" && action==="filter-listings" ? "morph-or-fade" : "fade",
         scroll:moving && renderer==="dom" && hasTarget,
         camera:!follow || !hasTarget ? "none" : moving ? "animate" : "instant"
