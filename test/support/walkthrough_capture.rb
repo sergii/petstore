@@ -9,16 +9,19 @@ class WalkthroughCapture
     @title = title
     @enabled = ENV["CAPTURE_WALKTHROUGH"] == "1"
     @steps = []
-    @directory = Rails.root.join("tmp", "walkthroughs", id)
+    @dom = ENV.fetch("SYSTEM_TEST_DRIVER", "selenium") == "domstride"
+    @directory = Rails.root.join("tmp", "walkthroughs", @dom ? "#{id}-dom" : id)
     if @enabled
-      raise "Walkthrough capture requires Selenium" unless page.driver.is_a?(Capybara::Selenium::Driver)
+      raise "Unsupported capture driver" unless @dom || page.driver.is_a?(Capybara::Selenium::Driver)
       FileUtils.rm_rf(@directory)
       FileUtils.mkdir_p(@directory)
     end
   end
 
-  def capture(title, description:, target: nil)
+  def capture(title, description:, target: nil, selector: nil)
     return unless @enabled
+
+    return capture_dom(title, description, selector) if @dom
 
     if target
       @page.execute_script("arguments[0].scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'})", target.native)
@@ -45,12 +48,35 @@ class WalkthroughCapture
   def finish!
     return unless @enabled
 
-    raise "Walkthrough needs a terminal frame" if @steps.empty? || @steps.last[:hotspot]
-    raise "Missing intermediate hotspot" unless @steps[0...-1].all? { |step| step[:hotspot] }
+    key = @dom ? :target : :hotspot
+    raise "Walkthrough needs a terminal frame" if @steps.empty? || @steps.last[key]
+    raise "Missing intermediate hotspot" unless @steps[0...-1].all? { |step| step[key] }
 
     manifest = {version: 1, id: @id, title: @title,
-                source: {commit: ENV["GITHUB_SHA"], runner: "selenium"},
+                source: {commit: ENV["GITHUB_SHA"], runner: @dom ? "domstride" : "selenium", evidence: @dom ? "dom-reconstruction" : "screenshot"},
                 steps: @steps}
     File.write(@directory.join("walkthrough.json"), JSON.pretty_generate(manifest))
+  end
+  private
+
+  def capture_dom(title, description, selector)
+    snapshot = @page.evaluate_script(<<~JS)
+      (() => {
+        const selector = #{JSON.generate(selector)};
+        const body = document.body.cloneNode(true);
+        if (selector) {
+          const matches = body.querySelectorAll(selector);
+          if (matches.length !== 1) throw new Error("Expected exactly one walkthrough target");
+          matches[0].setAttribute("data-walkthrough-target", "true");
+        }
+        const search = document.querySelector('input[type="search"]');
+        if (search) body.querySelector('input[type="search"]').setAttribute("value", search.value);
+        return body.innerHTML;
+      })()
+    JS
+    raise "Unexpected snapshot" unless snapshot.is_a?(String) && snapshot.bytesize <= 256 * 1024
+    id = format("%02d", @steps.size + 1)
+    @steps << {id: id, title: title, description: description,
+               dom: snapshot, target: !selector.nil?}
   end
 end
