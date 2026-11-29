@@ -50,7 +50,7 @@ class MarketplaceSystemTest < ApplicationSystemTestCase
     walkthrough = WalkthroughCapture.new(page, id: "find-a-listing", title: "Pet Store: Find a listing")
     visit root_path
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
-      walkthrough.capture("Find an item", description: "Click the search field to enter carrier.", target: find_field("Search"), selector: 'input[type="search"]')
+      walkthrough.capture("Find an item", description: "Click the search field to enter carrier.", target: find_field("Search"), selector: 'input[type="search"]', action: "fill-search")
     end
     fill_in "Search", with: "carrier"
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
