@@ -6,7 +6,7 @@ function transitionPolicy({renderer, action, guided = false, reduced = false, fo
   return Object.freeze({
     cursor: motion && hasTarget,
     ripple: motion && hasTarget,
-    typing: motion && dom && action === "fill-search",
+    typing: motion && hasTarget && dom && action === "fill-search",
     frame: !motion ? "none" : dom && action === "filter-listings" ? "morph-or-fade" : "fade",
     scroll: motion && dom && hasTarget,
     camera: !follow || !hasTarget ? "none" : motion ? "animate" : "instant"
