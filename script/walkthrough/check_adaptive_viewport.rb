@@ -20,8 +20,9 @@ def check_adaptive_viewport(driver, wait, dom:)
         const a=screen.getBoundingClientRect(), b=h.getBoundingClientRect();
         const target=screen.contentDocument?.querySelector("[data-walkthrough-target]")?.getBoundingClientRect();
         const p=steps[i].hotspot;
-        const x=target ? target.left+target.width/2 : p.x*a.width;
-        const y=target ? target.top+target.height/2 : p.y*a.height;
+        const fit=target ? a.width/screen.clientWidth : 1;
+        const x=target ? (target.left+target.width/2)*fit : p.x*a.width;
+        const y=target ? (target.top+target.height/2)*fit : p.y*a.height;
         return Math.abs(a.left+x-b.left-b.width/2)<2 && Math.abs(a.top+y-b.top-b.height/2)<2;
       JS
     end
@@ -67,6 +68,30 @@ def check_adaptive_viewport(driver, wait, dom:)
   ready.call(0)
   wait.until do
     driver.execute_script("return document.documentElement.scrollWidth <= innerWidth && document.querySelector('#screen').clientWidth <= innerWidth")
+  end
+  if dom
+    # The same 390 px host must preserve either desktop or mobile application layout.
+    {"desktop"=>[1024,"48px"],"mobile"=>[390,"30px"]}.each do |mode,(width,padding)|
+      choose.call(mode)
+      ready.call(0)
+      wait.until do
+        driver.execute_script(<<~JS, width, padding)
+          const f=document.querySelector("#screen"), d=f.contentDocument;
+          return d.defaultView.innerWidth===arguments[0] &&
+            d.defaultView.getComputedStyle(d.querySelector(".hero")).paddingTop===arguments[1] &&
+            f.getBoundingClientRect().width<=innerWidth &&
+            document.documentElement.scrollWidth<=innerWidth;
+        JS
+      end
+      3.times do |i|
+        element.call("hotspot").click
+        ready.call(i+1)
+      end
+      element.call("restart").click
+      ready.call(0)
+    end
+    choose.call("auto")
+    ready.call(0)
   end
   # Keyboard navigation remains available when the preview is narrow.
   driver.execute_script("document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}));")
