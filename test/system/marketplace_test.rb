@@ -50,17 +50,17 @@ class MarketplaceSystemTest < ApplicationSystemTestCase
     walkthrough = WalkthroughCapture.new(page, id: "find-a-listing", title: "Pet Store: Find a listing")
     visit root_path
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
-      walkthrough.capture("Find an item", description: "Click the search field to enter carrier.", target: find_field("Search"))
+      walkthrough.capture("Find an item", description: "Click the search field to enter carrier.", target: find_field("Search"), selector: 'input[type="search"]')
     end
     fill_in "Search", with: "carrier"
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
-      walkthrough.capture("Search the marketplace", description: "Click Search listings to filter the results.", target: find_button("Search listings"))
+      walkthrough.capture("Search the marketplace", description: "Click Search listings to filter the results.", target: find_button("Search listings"), selector: 'input[type="submit"][value="Search listings"]')
     end
     click_on "Search listings"
     assert_text "Travel carrier"
     assert_no_text "Cat bed"
     if ENV["CAPTURE_WALKTHROUGH"] == "1"
-      walkthrough.capture("View the matching result", description: "Click Travel carrier to see the item details.", target: find("a.card-link", text: "Travel carrier"))
+      walkthrough.capture("View the matching result", description: "Click Travel carrier to see the item details.", target: find("a.card-link", text: "Travel carrier"), selector: "a.card-link")
     end
     click_on "Travel carrier"
     assert_selector "h1", text: "Travel carrier"
