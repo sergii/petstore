@@ -28,23 +28,28 @@ let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
 <%= File.read(File.join(template_dir, "frame_transition.js")) %>
-let frameGeneration = 0, scrollAnimation = 0;
+<%= File.read(File.join(template_dir, "dom_morph.js")) %>
+let frameGeneration = 0, scrollAnimation = 0, loadedIndex = -1;
 function render(guided = false) {
   cancelFrameTransition();
+  cancelDomMorph();
+  const frame = byId("screen");
+  const previous = guided && loadedIndex === index - 1 && steps[loadedIndex]?.action === "filter-listings" ? gridLayout(frame.contentDocument) : null;
+  loadedIndex = -1;
   cancelAnimationFrame(scrollAnimation);
   delete stage.dataset.scrolling;
   const generation = ++frameGeneration;
   cancelAction();
   const step = steps[index], hotspot = byId("hotspot");
   byId("title").textContent = manifest.title;
-  const frame = byId("screen");
   hotspot.hidden = true;
   frame.onload = () => {
     if (generation !== frameGeneration) return;
-    showFrameTransition(frame, guided);
     const doc = frame.contentDocument;
+    if (doc?.body?.dataset.walkthroughGeneration !== String(generation)) return;
+    loadedIndex = index;
     const target = doc.querySelector("[data-walkthrough-target]");
-    if (!target) return;
+    if (!target) { showFrameTransition(frame, guided); return; }
     const view = frame.contentWindow;
     const scroller = doc.scrollingElement;
     const initialY = view.scrollY;
@@ -56,7 +61,7 @@ function render(guided = false) {
     let scrolling = guided && !reducedMotion.matches && Math.abs(endY - initialY) > 2;
     function position() {
       if (generation !== frameGeneration) return;
-      if (scrolling) { hotspot.hidden = true; placeTooltip(); return; }
+      if (scrolling || activeMorph) { hotspot.hidden = true; placeTooltip(); return; }
       const r = target.getBoundingClientRect();
       hotspot.style.left = (r.left + r.width / 2) + "px";
       hotspot.style.top = (r.top + r.height / 2) + "px";
@@ -67,11 +72,13 @@ function render(guided = false) {
     frame.contentWindow.addEventListener("resize", () => {
       if (generation !== frameGeneration) return;
       cancelAnimationFrame(scrollAnimation);
+      cancelDomMorph();
       scrolling = false;
       delete stage.dataset.scrolling;
       view.scrollTo(0, targetY());
       position();
     });
+    if (!startDomMorph(previous, doc, position)) showFrameTransition(frame, guided);
     if (scrolling) {
       const started = performance.now();
       stage.dataset.scrolling = "true";
@@ -89,7 +96,7 @@ function render(guided = false) {
       position();
     }
   };
-  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><style>${manifest.css}</style></head><body inert>${step.markup}</body></html>`;
+  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><style>${manifest.css}</style></head><body inert data-walkthrough-generation="${generation}">${step.markup}</body></html>`;
   byId("step-title").textContent = step.title;
   byId("description").textContent = step.description;
   hotspot.setAttribute("aria-label", step.description);
