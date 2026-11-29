@@ -27,3 +27,9 @@ bundle exec ruby script/walkthrough/build_dom.rb tmp/walkthroughs/find-a-listing
 ```
 
 The capture and build steps do not use Chromium. The result is a reconstructed DOM preview, not pixel evidence. It uses a restricted HTML allowlist, the trusted local stylesheet, a sandboxed inert iframe with no application scripts or network, and explicit target selectors. The search field value is preserved for this synthetic fixture. Do not generalize this capture to customer data. The raw intermediate manifest is sensitive and must never be published; the builder replaces it with the allowlisted version before artifact upload. The viewer computes target geometry on display. A separate Chromium smoke test checks content and hotspot positions at two widths; it is not part of capture and is not a pixel parity check.
+
+## W1: Contextual tooltips
+
+Both renderers share a tooltip overlay with title, description and instruction. It follows the hotspot, chooses a non-overlapping placement within the stage and is hidden when no valid placement exists or the walkthrough ends. The description remains available below the stage; the overlay does not intercept pointer events or duplicate screen-reader announcements. Optional checkpoint accent: blue (default), teal, purple or orange. The search submit step uses teal as a synthetic example. Reduced-motion preference disables the pulse. CI checks content, bounds, no hotspot overlap, colors and reduced motion in addition to existing navigation. Mobile and visual fidelity audits remain later work.
+
+Canonical research roadmap: https://github.com/sergii/specdrive/pull/52 (W/A/E).
