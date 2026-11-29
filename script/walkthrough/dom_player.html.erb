@@ -45,8 +45,11 @@ function render(guided = false) {
     const view = frame.contentWindow;
     const scroller = doc.scrollingElement;
     const initialY = view.scrollY;
-    const rect = target.getBoundingClientRect();
-    const endY = Math.max(0, Math.min(scroller.scrollHeight - view.innerHeight, initialY + rect.top + rect.height / 2 - view.innerHeight / 2));
+    function targetY() {
+      const rect = target.getBoundingClientRect();
+      return Math.max(0, Math.min(scroller.scrollHeight - view.innerHeight, view.scrollY + rect.top + rect.height / 2 - view.innerHeight / 2));
+    }
+    const endY = targetY();
     let scrolling = guided && !reducedMotion.matches && Math.abs(endY - initialY) > 2;
     function position() {
       if (generation !== frameGeneration) return;
@@ -58,7 +61,14 @@ function render(guided = false) {
       placeTooltip();
     }
     frame.contentWindow.addEventListener("scroll", position);
-    frame.contentWindow.addEventListener("resize", position);
+    frame.contentWindow.addEventListener("resize", () => {
+      if (generation !== frameGeneration) return;
+      cancelAnimationFrame(scrollAnimation);
+      scrolling = false;
+      delete stage.dataset.scrolling;
+      view.scrollTo(0, targetY());
+      position();
+    });
     if (scrolling) {
       const started = performance.now();
       stage.dataset.scrolling = "true";
