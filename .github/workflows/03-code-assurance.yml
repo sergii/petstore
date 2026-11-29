@@ -26,6 +26,7 @@ jobs:
           mkdir -p tmp/assurance
           git ls-files -z '*.rb' | xargs -0 -r -n 1 ruby -c
           for script in script/assurance/*.sh; do bash -n "$script"; done
+          python3 script/assurance/test_github_reporting.py
   rubocop:
     name: "RuboCop lint"
     runs-on: ubuntu-22.04

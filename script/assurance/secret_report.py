@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+from github_reporting import annotation, summary
 
 source, mode, code = sys.argv[1:]
 path = Path(source)
@@ -22,6 +23,10 @@ findings = [
 Path(f"tmp/assurance/gitleaks-{mode}.json").write_text(
     json.dumps({"mode": mode, "exit_code": rc, "findings": findings}, indent=2) + "\n"
 )
+summary(f"Gitleaks {mode}", ["Metric", "Result"], [("Findings", len(findings)), ("Scanner exit", rc)],
+        "Only sanitized rule and location metadata are retained.")
+for finding in findings:
+    annotation("error", f"Potential secret: {finding['rule']}", finding["file"], finding["line"])
 print(f"Gitleaks {mode}: {len(findings)} findings; scanner exit {rc}.")
 if rc == 0 and findings:
     raise SystemExit(10)
