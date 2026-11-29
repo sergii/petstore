@@ -25,6 +25,7 @@ steps.each_with_index do |step, index|
 end
 # Keep JSON safe inside a script element, even if labels contain HTML.
 payload = JSON.generate(manifest).gsub("<", "\\u003c")
-template = File.read(File.join(__dir__, "player.html.erb"))
+template_dir = File.expand_path(__dir__)
+template = File.read(File.join(template_dir, "player.html.erb"))
 File.write(File.join(directory, "index.html"), ERB.new(template).result(binding))
 puts "Built #{steps.size} frames: #{File.join(directory, 'index.html')}"
