@@ -56,6 +56,26 @@ begin
   check_tooltip(driver, wait, 0)
   check_reduced_motion(driver)
   check_action_animation(driver, wait, dom: true)
+
+  # Force a small preview height to make the next verified target require scrolling.
+  driver.execute_cdp("Emulation.setEmulatedMedia", features: [{name: "prefers-reduced-motion", value: "no-preference"}])
+  driver.execute_script("document.querySelector('#screen').style.height = '320px'")
+  element.call("restart").click
+  wait.until { element.call("counter").text == "1 / 4" && element.call("hotspot").displayed? }
+  driver.execute_script(<<~JS)
+    window.scrollSamples = [];
+    window.scrollSampler = setInterval(() => {
+      const f = document.querySelector("#screen");
+      window.scrollSamples.push({active: document.querySelector(".stage").dataset.scrolling === "true", y: f.contentWindow.scrollY, hotspot: !document.querySelector("#hotspot").hidden});
+    }, 15);
+  JS
+  element.call("hotspot").click
+  wait.until { element.call("counter").text == "2 / 4" && element.call("hotspot").displayed? }
+  samples = driver.execute_script("clearInterval(window.scrollSampler); return window.scrollSamples;")
+  moving = samples.select { |sample| sample["active"] }
+  raise "Guided scroll absent" unless moving.map { |sample| sample["y"] }.uniq.size > 2
+  raise "Hotspot exposed during scroll" if moving.any? { |sample| sample["hotspot"] }
+  puts "W2 DOM guided scroll verified at constrained viewport"
   puts "DOM reconstruction player verified: four states, search value, filtered result, responsive hotspot alignment, back and restart."
 ensure
   driver.quit
