@@ -1,5 +1,6 @@
 require "selenium-webdriver"
 require_relative "check_tooltip"
+require_relative "check_action_animation"
 
 path = File.expand_path(ARGV.fetch(0))
 options = Selenium::WebDriver::Chrome::Options.new
@@ -54,6 +55,7 @@ begin
   wait.until { element.call("counter").text == "1 / 4" && element.call("hotspot").displayed? }
   check_tooltip(driver, wait, 0)
   check_reduced_motion(driver)
+  check_action_animation(driver, wait, dom: true)
   puts "DOM reconstruction player verified: four states, search value, filtered result, responsive hotspot alignment, back and restart."
 ensure
   driver.quit
