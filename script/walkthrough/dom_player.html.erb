@@ -15,7 +15,7 @@
 <div class="body">
 <div aria-live="polite"><h2 id="step-title"></h2><p id="description"></p></div>
 <progress id="progress" aria-label="Walkthrough progress"></progress>
-<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
+<div class="controls"><button id="back">Back</button><button id="next">Next</button><button id="restart">Restart</button><button id="focus-target" aria-pressed="false" disabled>Focus target</button><button id="fullscreen">Fullscreen</button><span id="counter"></span></div>
 </div></section><footer>Reconstructed DOM from a browserless test. Not captured pixels. Application scripts and network access are disabled.</footer>
 </main>
 <script type="application/json" id="manifest"><%= payload %></script>
@@ -28,9 +28,11 @@ let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
 <%= File.read(File.join(template_dir, "frame_transition.js")) %>
+<%= File.read(File.join(template_dir, "smart_focus.js")) %>
 <%= File.read(File.join(template_dir, "dom_morph.js")) %>
 let frameGeneration = 0, scrollAnimation = 0, loadedIndex = -1;
 function render(guided = false) {
+  resetFocus();
   cancelFrameTransition();
   cancelDomMorph();
   const frame = byId("screen");
@@ -68,9 +70,10 @@ function render(guided = false) {
       hotspot.hidden = r.left + r.width / 2 < 0 || r.left + r.width / 2 > view.innerWidth || r.top + r.height / 2 < 0 || r.top + r.height / 2 > view.innerHeight;
       placeTooltip();
     }
-    frame.contentWindow.addEventListener("scroll", position);
+    frame.contentWindow.addEventListener("scroll", () => { if (generation === frameGeneration) { resetFocus(); position(); } });
     frame.contentWindow.addEventListener("resize", () => {
       if (generation !== frameGeneration) return;
+      resetFocus();
       cancelAnimationFrame(scrollAnimation);
       cancelDomMorph();
       scrolling = false;
