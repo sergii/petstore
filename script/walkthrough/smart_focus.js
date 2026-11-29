@@ -48,7 +48,7 @@ function focusTarget() {
   focusScreen.style.transform = "scale(" + scale + ")";
   stage.dataset.focused = "true";
   if (!reducedMotion.matches && typeof focusScreen.animate === "function") {
-    const animation = focusScreen.animate([{transform:"scale(1)"},{transform:"scale("+scale+")"}], {duration:220,easing:"ease-out"});
+    const animation = focusScreen.animate([{transform:"scale(1)"},{transform:"scale("+scale+")"}], {duration:motionDurations.focus,easing:"ease-out"});
     focusAnimation = animation;
     const finish = () => { if (focusAnimation === animation) focusAnimation = null; };
     animation.finished.then(finish, finish);

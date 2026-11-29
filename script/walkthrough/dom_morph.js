@@ -38,7 +38,7 @@ function startDomMorph(previous, doc, onDone) {
     animations.push(card.node.animate([
       {transformOrigin:"top left", transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`},
       {transformOrigin:"top left", transform:"none"}
-    ], {duration:320, easing:"ease-out"}));
+    ], {duration:motionDurations.morph, easing:"ease-out"}));
   }
   if (!animations.length) return false;
   const current = {animations, onDone};

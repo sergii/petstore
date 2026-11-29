@@ -26,6 +26,7 @@ const steps = manifest.steps;
 const byId = id => document.getElementById(id);
 let index = 0;
 <%= File.read(File.join(template_dir, "hotspot_tooltip.js")) %>
+<%= File.read(File.join(template_dir, "transition_policy.js")) %>
 <%= File.read(File.join(template_dir, "action_animation.js")) %>
 <%= File.read(File.join(template_dir, "frame_transition.js")) %>
 <%= File.read(File.join(template_dir, "smart_focus.js")) %>
@@ -38,7 +39,8 @@ function render(guided = false) {
   cancelFrameTransition();
   cancelDomMorph();
   const frame = byId("screen");
-  const previous = guided && loadedIndex === index - 1 && steps[loadedIndex]?.action === "filter-listings" ? gridLayout(frame.contentDocument) : null;
+  const policy = currentPolicy(steps[loadedIndex]?.action, guided);
+  const previous = policy.frame === "morph-or-fade" && loadedIndex === index - 1 ? gridLayout(frame.contentDocument) : null;
   loadedIndex = -1;
   cancelAnimationFrame(scrollAnimation);
   delete stage.dataset.scrolling;
@@ -62,7 +64,7 @@ function render(guided = false) {
       return Math.max(0, Math.min(scroller.scrollHeight - view.innerHeight, view.scrollY + rect.top + rect.height / 2 - view.innerHeight / 2));
     }
     const endY = targetY();
-    let scrolling = guided && !reducedMotion.matches && Math.abs(endY - initialY) > 2;
+    let scrolling = policy.scroll && !reducedMotion.matches && Math.abs(endY - initialY) > 2;
     function position() {
       if (generation !== frameGeneration) return;
       if (scrolling || activeMorph) { resetPan(); hotspot.hidden = true; placeTooltip(); return; }
@@ -92,7 +94,7 @@ function render(guided = false) {
       stage.dataset.scrolling = "true";
       const tick = now => {
         if (generation !== frameGeneration) return;
-        const fraction = reducedMotion.matches ? 1 : Math.min(1, (now - started) / 350);
+        const fraction = reducedMotion.matches ? 1 : Math.min(1, (now - started) / motionDurations.scroll);
         const eased = fraction * (2 - fraction);
         view.scrollTo(0, initialY + (endY - initialY) * eased);
         if (fraction < 1) scrollAnimation = requestAnimationFrame(tick);

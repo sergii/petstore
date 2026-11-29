@@ -44,14 +44,14 @@ function followAnchor(x, y, animate = true) {
   panAnchor = {x,y,w,h};
   const end = {scale, tx:panClamp(w/2-x*scale,w*(1-scale),0), ty:panClamp(h/2-y*scale,h*(1-scale),0)};
   const start = {scale:1,tx:0,ty:0};
-  if (!animate || reducedMotion.matches || scale <= 1.001) { applyPan(end); return; }
+  if (currentPolicy(null, animate).camera !== "animate" || scale <= 1.001) { applyPan(end); return; }
   applyPan(start);
   panMoving = true;
   stage.dataset.panning = "true";
   const begun = performance.now();
   function tick(now) {
     if (!panAnchor || !panEnabled) return;
-    const t = reducedMotion.matches ? 1 : Math.min(1,(now-begun)/320);
+    const t = reducedMotion.matches ? 1 : Math.min(1,(now-begun)/motionDurations.pan);
     const ease = t*t*(3-2*t);
     applyPan({scale:1+(end.scale-1)*ease,tx:end.tx*ease,ty:end.ty*ease});
     if (t < 1) panRequest = requestAnimationFrame(tick);

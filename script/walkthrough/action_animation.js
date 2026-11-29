@@ -32,7 +32,8 @@ function recordedTyping(step, nextStep) {
 }
 async function playAction() {
   if (actionBusy || panMoving || index >= steps.length - 1 || hotspotElement.hidden) return;
-  if (reducedMotion.matches || typeof cursor.animate !== "function") { move(1); return; }
+  const policy = currentPolicy(steps[index].action, true);
+  if (!policy.cursor || typeof cursor.animate !== "function") { move(1); return; }
   cancelAction();
   const generation = actionGeneration, step = steps[index];
   actionBusy = true;
@@ -44,15 +45,15 @@ async function playAction() {
     cursor.style.left = x + "px";
     cursor.style.top = y + "px";
     cursor.hidden = false;
-    await animateOverlay(cursor, [{transform:"translate(-28px,18px)",opacity:0},{transform:"translate(-3px,-3px)",opacity:1}], 180);
+    await animateOverlay(cursor, [{transform:"translate(-28px,18px)",opacity:0},{transform:"translate(-3px,-3px)",opacity:1}], motionDurations.cursor);
     if (!valid()) return;
     ripple.style.left = x + "px";
     ripple.style.top = y + "px";
     ripple.hidden = false;
-    await animateOverlay(ripple, [{transform:"translate(-50%,-50%) scale(.5)",opacity:1},{transform:"translate(-50%,-50%) scale(1.45)",opacity:0}], 220);
+    await animateOverlay(ripple, [{transform:"translate(-50%,-50%) scale(.5)",opacity:1},{transform:"translate(-50%,-50%) scale(1.45)",opacity:0}], motionDurations.ripple);
     if (!valid()) return;
     ripple.hidden = true;
-    const typing = recordedTyping(step, steps[index + 1]);
+    const typing = policy.typing ? recordedTyping(step, steps[index + 1]) : null;
     if (typing) {
       typingField = typing.field;
       typingOriginal = typingField.value;
@@ -60,10 +61,10 @@ async function playAction() {
       for (const character of Array.from(typing.value.slice(prefix.length))) {
         if (!valid()) return;
         typingField.value += character;
-        await pauseAction(65);
+        await pauseAction(motionDurations.character);
       }
       if (!valid()) return;
-      await pauseAction(120);
+      await pauseAction(motionDurations.typingHold);
     }
     if (valid()) move(1, true);
   } finally {

@@ -4,6 +4,7 @@ require_relative "check_action_animation"
 require_relative "check_frame_transition"
 require_relative "check_smart_focus"
 require_relative "check_smart_pan"
+require_relative "check_transition_policy"
 
 path = File.expand_path(ARGV.fetch(0))
 raise "Player missing" unless File.file?(path)
@@ -15,6 +16,7 @@ wait = Selenium::WebDriver::Wait.new(timeout: 10)
 
 begin
   driver.navigate.to("file://#{path}")
+  check_transition_policy(driver)
   element = ->(id) { driver.find_element(id: id) }
   wait.until { driver.execute_script("return document.querySelector('#screen').complete && document.querySelector('#screen').naturalWidth > 0") }
   raise "Wrong initial frame" unless element.call("counter").text == "1 / 4"
