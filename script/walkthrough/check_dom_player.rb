@@ -3,6 +3,8 @@ require "selenium-webdriver"
 path = File.expand_path(ARGV.fetch(0))
 options = Selenium::WebDriver::Chrome::Options.new
 options.add_argument("--headless")
+options.add_argument("--no-sandbox")
+options.add_argument("--disable-dev-shm-usage")
 options.add_argument("--window-size=1280,900")
 driver = Selenium::WebDriver.for(:chrome, options: options)
 wait = Selenium::WebDriver::Wait.new(timeout: 15)
