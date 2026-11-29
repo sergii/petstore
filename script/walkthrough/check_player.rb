@@ -1,6 +1,7 @@
 require "selenium-webdriver"
 require_relative "check_tooltip"
 require_relative "check_action_animation"
+require_relative "check_frame_transition"
 
 path = File.expand_path(ARGV.fetch(0))
 raise "Player missing" unless File.file?(path)
@@ -49,6 +50,7 @@ begin
   check_tooltip(driver, wait, 1)
   check_reduced_motion(driver)
   check_action_animation(driver, wait, dom: false)
+  check_frame_transition(driver, wait)
   puts "Player checks passed: four frames, hotspot navigation, responsive alignment, terminal state, back, restart, next."
 ensure
   driver.quit
